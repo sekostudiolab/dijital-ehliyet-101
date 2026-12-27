@@ -12,18 +12,6 @@ export const PROMPT_LOGBOOK_ENTRIES = [
       'Yapay zekâ ilk cevapta çok uzun akademik kelimeler kullandı. "Okul sırası" ve "el feneri" benzetmelerini ekleyerek cümleleri 2 satıra düşürdük.',
   },
   {
-    id: 'log-02',
-    date: '2026-10-14',
-    studentSlot: '2. Araştırmacı Öğrenci',
-    category: 'Web 2.0',
-    title: 'MEB Fatih Ağı Yedekli Etkileşimli Kart Planlaması',
-    goal: 'Okul bilgisayarlarında dış Web 2.0 bağlantısı yavaş açıldığında dersin bölünmemesi için yerel slayt yedeği kurgulamak.',
-    promptText:
-      'Etkileşimli Web 2.0 tasarım araçlarıyla hazırladığımız sunum 6 saniye içinde yüklenmezse otomatik olarak yerel bilgi kartlarına geçen bir bileşen mantığı tasarla.',
-    studentReviewNote:
-      'Zaman aşımını önce 15 saniye düşünmüştük ama sınıf dersinde çok uzun geldiği için 6 saniyeye indirdik ve elle geçiş düğmesi ekledik.',
-  },
-  {
     id: 'log-03',
     date: '2026-10-21',
     studentSlot: '1. Araştırmacı Öğrenci',
@@ -64,12 +52,12 @@ export const PROMPT_LOGBOOK_ENTRIES = [
     date: '2026-11-10',
     studentSlot: '2. Araştırmacı Öğrenci',
     category: 'Vibe Coding',
-    title: 'Hibrit Veri Motoru (Bulut + Çevrimdışı Otomatik Geçiş)',
-    goal: 'İnternet kesildiğinde veya veritabanı anahtarı girilmediğinde bile portalın 10 örnek öğrenciyle sorunsuz çalışmasını sağlamak.',
+    title: 'Bulut Veri Motoru (Supabase Merkezi Kayıt)',
+    goal: 'Tüm öğrenci oturumları, ölçme-değerlendirme sonuçları ve modül etkileşimlerinin merkezi bulut veritabanında güvenli ve tutarlı biçimde saklanmasını sağlamak.',
     promptText:
-      'Supabase yapılandırılmadığında veya ağ hatası oluştuğunda otomatik localStorage moduna düşen ve başlangıçta 10 anonim test öğrencisi oluşturan bir DataAdapter yaz.',
+      'Tüm öğrenci kayıtlarını, ön test/son test yanıtlarını ve modül ilerlemelerini anonim kodlarla Supabase bulut veritabanına kaydeden bir DataAdapter mimarisi tasarla.',
     studentReviewNote:
-      'Deney ve Kontrol gruplarının birbirinin modüllerini görmemesi için rol bazlı kilit kontrolünü ayrıca test ederek doğruladık.',
+      'Deney ve Kontrol gruplarının birbirinin modüllerini görmemesi için rol bazlı kilit kontrolünü ve bulut kayıt bütünlüğünü ayrıca test ederek doğruladık.',
   },
   {
     id: 'log-07',

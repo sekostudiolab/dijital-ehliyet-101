@@ -322,13 +322,13 @@ function Module1Content() {
                       Bölüm A • Mini Deney: "İki Kare, Bir Tuzak"
                     </span>
                     <h2 className="mt-1 font-display font-extrabold text-xl text-slate-900">
-                      İlk 5 Saniyede Hangisini Beğenip Paylaşırdın?
+                      İlk 30 Saniyede Hangisini Beğenip Paylaşırdın?
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="rounded-xl bg-slate-900 text-white px-4 py-2 min-h-[44px] text-xs font-mono font-bold flex items-center gap-2">
                       <Clock className="w-4 h-4 text-amber-300" />
-                      {warmupChoice ? 'Seçim Kaydedildi' : `5 Sn Sayaç: ${countdown}s`}
+                      {warmupChoice ? 'Seçim Kaydedildi' : `${MODUL1_WARMUP.countdownSeconds} Sn Sayaç: ${countdown}s`}
                     </div>
                     {!isFullscreen && (
                       <FullscreenTriggerButton
@@ -339,7 +339,7 @@ function Module1Content() {
                   </div>
                 </div>
 
-                {/* 5 Saniyelik Geri Sayım Çubuğu */}
+                {/* 30 Saniyelik Geri Sayım Çubuğu */}
                 <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
                   <div
                     className="h-full bg-glare-amber transition-all duration-700"
@@ -406,7 +406,7 @@ function Module1Content() {
                     <div className="rounded-xl bg-slate-900 text-white px-3 py-2 text-xs font-mono font-bold flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-amber-300" />
-                        {warmupChoice ? 'Seçim Kaydedildi' : `5 Sn Sayaç: ${countdown}s`}
+                        {warmupChoice ? 'Seçim Kaydedildi' : `${MODUL1_WARMUP.countdownSeconds} Sn Sayaç: ${countdown}s`}
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">

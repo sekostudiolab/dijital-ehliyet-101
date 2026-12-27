@@ -68,6 +68,7 @@ export const MODULES = [
     route: '/on-test',
     title: 'Modül 0: Tanı ve Bilişsel Kalkan Ölçümü',
     shortTitle: 'Ön Test & Ölçek',
+    bannerImage: '/media/modul0/modul0-kapak-banner.jpg',
     subtitle: '12 Soruluk Bilişsel Kalkan Testi (4 Boyut) ve 8 Maddelik Göreli Yoksunluk Ölçeği',
     description:
       'Yolculuğa başlamadan önce 4 temel boyuttaki başlangıç durumunu ve Göreli Yoksunluk düzeyini körlemeli biçimde ölçer.',

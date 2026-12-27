@@ -21,10 +21,15 @@ const optionalGameMedia = {
     'public/media/showcase/oyun-login-portal.jpg',
     '/media/showcase/oyun-login-portal.jpg'
   ),
-  characterCreate: resolveOptionalMedia(
-    'public/media/characters/karakter-olusturma-sahnesi.jpg',
-    '/media/characters/karakter-olusturma-sahnesi.jpg'
-  ),
+  characterCreate:
+    resolveOptionalMedia(
+      'public/media/showcase/karakter-olusturma-sahnesi.jpg',
+      '/media/showcase/karakter-olusturma-sahnesi.jpg'
+    ) ||
+    resolveOptionalMedia(
+      'public/media/characters/karakter-olusturma-sahnesi.jpg',
+      '/media/characters/karakter-olusturma-sahnesi.jpg'
+    ),
 };
 
 export default defineConfig({

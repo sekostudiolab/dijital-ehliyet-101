@@ -323,7 +323,7 @@ function DashboardContent() {
                 <div>
                   {mod.bannerImage && (
                     <div
-                      className={`-mx-5 -mt-5 mb-4 aspect-[16/7] overflow-hidden rounded-t-2xl border-b border-slate-200 bg-slate-900 ${
+                      className={`-mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden rounded-t-2xl border-b border-slate-200 bg-slate-900 ${
                         lockInfo.unlocked ? '' : 'grayscale opacity-75'
                       }`}
                     >

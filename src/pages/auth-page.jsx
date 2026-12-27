@@ -156,7 +156,7 @@ export default function AuthPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent lg:bg-gradient-to-r lg:from-slate-950 lg:via-slate-950/20 lg:to-transparent" />
               <div className="absolute bottom-3 left-3 right-3 rounded-2xl bg-slate-950/85 backdrop-blur border border-teal-400/30 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-slate-200">
                 <span className="font-mono font-bold text-teal-300">PORTAL DURUMU: ÇEVRİMİÇİ</span>
-                <span className="font-mono text-[11px] text-amber-300">ogrenci1 – ogrenci45</span>
+                <span className="font-mono text-[11px] text-amber-300">KAPALI BETA</span>
               </div>
             </div>
           </div>
@@ -176,15 +176,11 @@ export default function AuthPage() {
                   Öğrenci Girişi
                 </h2>
               </div>
-              <span className="rounded-xl bg-slate-900 text-teal-300 font-mono text-xs font-bold px-3 py-1.5">
-                ogrenci1 – ogrenci45
-              </span>
             </div>
 
             <p className="text-sm text-slate-600 leading-relaxed">
-              Gerçek adın veya e-postan asla sorulmaz. Araştırmacının senin için tanımladığı öğrenci kodunu
-              (örneğin <code className="font-mono font-bold text-slate-900">ogrenci1</code>) ve 4 haneli şifreni
-              girerek oyuna başla.
+              Gerçek adın veya e-postan asla sorulmaz. Araştırmacının senin için tanımladığı öğrenci kodunu ve
+              4 haneli şifreni girerek oyuna başla.
             </p>
 
             {studentError && (
@@ -207,7 +203,7 @@ export default function AuthPage() {
                     autoComplete="username"
                     value={loginCode}
                     onChange={(e) => setLoginCode(e.target.value)}
-                    placeholder="Örn. ogrenci1"
+                    placeholder="Öğrenci kodunu gir"
                     className="w-full min-h-[48px] rounded-xl border-2 border-slate-200 pl-10 pr-4 py-2.5 font-mono text-sm font-semibold text-slate-900 focus:border-shield-blue focus:ring-2 focus:ring-blue-100 outline-none transition"
                     required
                   />
@@ -272,10 +268,7 @@ export default function AuthPage() {
                 Üye alımları ölçme değerlendirme işleminden sonra açılacaktır.
               </p>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Bu süreçte bireysel yeni kayıtlar kapalıdır. Yalnızca çalışma kapsamında tanımlanan{' '}
-                <code className="font-mono text-teal-300">ogrenci1</code>–
-                <code className="font-mono text-teal-300">ogrenci45</code> hesapları ve şifreli TÜBİTAK Jüri
-                Paneli erişime açıktır.
+                Bu süreçte bireysel yeni kayıtlar kapalıdır. Yalnızca çalışma kapsamında tanımlanan standart öğrenci hesapları ve şifreli TÜBİTAK Jüri Paneli erişime açıktır.
               </p>
             </section>
 

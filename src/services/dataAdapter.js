@@ -1243,13 +1243,13 @@ export function getStorageMode() {
   if (isSupabaseConfigured && isOnline) {
     return {
       mode: 'hybrid-cloud',
-      label: 'Bulut (Supabase) + Yerel Yedek',
+      label: 'Bulut Veritabanı (Supabase • Aktif)',
       isCloudActive: true,
     };
   }
   return {
     mode: 'local-fallback',
-    label: 'Yerel Çevrimdışı Depolama (MEB/Demo Uyumlu)',
+    label: 'Bulut Bağlantısı Bekleniyor (Supabase)',
     isCloudActive: false,
   };
 }

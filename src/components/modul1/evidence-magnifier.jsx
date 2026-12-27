@@ -319,7 +319,7 @@ export default function EvidenceMagnifier({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-shield-blue">
           <Eye className="w-4 h-4 shrink-0" />
-          Adım 1 • 5 Saniyelik İlk Bakış Testi
+          Adım 1 • 30 Saniyelik İlk Bakış Testi
         </span>
         {firstGlance ? (
           <span className="rounded-full bg-emerald-100 text-emerald-900 px-2.5 py-0.5 text-[11px] font-bold font-mono">

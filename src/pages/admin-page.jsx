@@ -675,7 +675,7 @@ function AdminContent({ adminCreds, role, logout, refreshPortalSettings }) {
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-shield-blue">
               <KeyRound className="w-4 h-4" />
-              Kapalı Beta Öğrenci Listesi • ogrenci1–ogrenci45
+              Kapalı Beta Öğrenci Listesi
             </span>
             <h2 className="mt-1 font-display font-extrabold text-xl sm:text-2xl text-slate-900">
               45 Standart Öğrenci Şifre ve Manuel İsim Yönetimi
@@ -719,7 +719,7 @@ function AdminContent({ adminCreds, role, logout, refreshPortalSettings }) {
               type="text"
               value={rosterFilter}
               onChange={(e) => setRosterFilter(e.target.value)}
-              placeholder="Kod (ogrenci12), PIN veya manuel isim ile ara..."
+              placeholder="Öğrenci kodu, PIN veya manuel isim ile ara..."
               className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-shield-blue outline-none"
             />
           </div>

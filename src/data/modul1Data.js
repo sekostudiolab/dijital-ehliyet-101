@@ -10,8 +10,8 @@ export const MODUL1_BANNER = {
 
 export const MODUL1_WARMUP = {
   instruction:
-    'Karşında Bolu’daki Abant Gölü’ne ait iki farklı fotoğraf var. Detaylara uzun uzun bakmadan ilk 5 saniyede karar ver: Ekranlarda karşına çıksaydı hangisini daha çok beğenir ve arkadaşlarınla paylaşırdın?',
-  countdownSeconds: 5,
+    'Karşında Bolu’daki Abant Gölü’ne ait iki farklı fotoğraf var. İlk 30 saniyede karar ver: Ekranlarda karşına çıksaydı hangisini daha çok beğenir ve arkadaşlarınla paylaşırdın?',
+  countdownSeconds: 30,
   frameA: {
     id: 'kare_a',
     label: 'Kare A — Abant Gölü',
