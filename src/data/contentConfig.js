@@ -3,7 +3,7 @@
   { id: 'zaman-mekan-dedektifi', title: 'Zaman ve Mekân Dedektifi', minXp: 250, color: 'blue', description: 'Tarih ve coğrafya görsellerindeki sentetik hataları büyüteçle yakalıyorsun.' },
   { id: 'piksel-kalkani-muhafizi', title: 'Piksel Kalkanı Muhafızı', minXp: 500, color: 'teal', description: 'Işık çerçevesi ve bağlam kayması tuzaklarına karşı kalkanını açtın.' },
   { id: 'kanca-kirici-uzman', title: 'Kanca Kırıcı Uzman', minXp: 750, color: 'amber', description: 'İlk 3 saniye kancalarını dondurup Bilişsel Darbeyi durdurabiliyorsun.' },
-  { id: 'hakikat-aynasi-ustasi', title: 'Dijital Kalkan Ustası', minXp: 1000, color: 'rose', description: 'Kurgulanmış kusursuzluk vitrinlerini kazıyıp mutfak hilelerini çözdün ve 1000 XP ile Modül 5 kilidini açtın.' },
+  { id: 'hakikat-aynasi-ustasi', title: 'Dijital Ehliyet Ustası', minXp: 1000, color: 'rose', description: 'Kurgulanmış kusursuzluk vitrinlerini kazıyıp mutfak hilelerini çözdün ve 1000 XP ile Modül 5 kilidini açtın.' },
   { id: 'dijital-ehliyet-sahibi', title: '15 Yaş Öncesi Dijital Ehliyet Sahibi', minXp: 1250, color: 'emerald', description: 'Karma akışta gerçek ile manipülasyonu ayırıp 3 Değer Filtresiyle etik karar veren tam donanımlı dedektifsin.' },
 ];
 

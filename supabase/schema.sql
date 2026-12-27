@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_results (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   detective_code TEXT NOT NULL REFERENCES public.students(detective_code) ON DELETE CASCADE,
   test_type TEXT NOT NULL CHECK (test_type IN ('on_test', 'son_test', 'likert_olcek', 'likert_son')),
-  total_score NUMERIC(6, 2) NOT NULL DEFAULT 0,
+  total_score NUMERIC(6, 2) DEFAULT 0,
   max_score NUMERIC(6, 2) NOT NULL DEFAULT 100,
   subscores JSONB NOT NULL DEFAULT '{}'::jsonb,
   answers JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -162,7 +162,7 @@ CREATE TABLE IF NOT EXISTS public.phase7_assessments (
   avg_reaction_time_ms INTEGER NOT NULL DEFAULT 0,
   likert_raw_items JSONB NOT NULL DEFAULT '{}'::jsonb,
   likert_scored_items JSONB NOT NULL DEFAULT '{}'::jsonb,
-  deprivation_total INTEGER NOT NULL DEFAULT 0,
+  deprivation_total INTEGER,
   duration_sec INTEGER NOT NULL DEFAULT 0,
   item_answers JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -389,7 +389,7 @@ export function CharacterPortraitSvg({
         </g>
       )}
 
-      {/* Modül 3: 3S Fren Dijital Kalkanı (Sol kolda altıgen saydam enerji kalkanı) */}
+      {/* Modül 3: 3S Fren Dijital Ehliyet Kalkanı (Sol kolda altıgen saydam enerji kalkanı) */}
       {hasShield && (
         <g transform="translate(36, 184)">
           <polygon

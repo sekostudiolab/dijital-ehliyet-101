@@ -305,9 +305,9 @@ export const MODUL4_CLOSING = {
     badgeImageUrl: '/media/modul4/rozet-modul4-gerceklik-mimari.jpg',
     xp: 250,
     totalXp: 1000,
-    rankTitle: 'Dijital Kalkan Ustası',
+    rankTitle: 'Dijital Ehliyet Ustası',
     badgeTitle: 'Gerçeklik Mimarı',
     message:
-      'Muhteşem başarı, Dijital Kalkan Ustası! 4 eğitim modülünün tamamını (1000 / 1000 XP) başarıyla tamamladın. Artık hem zaman/mekân hatalarını, hem piksel önyargısını, hem ilk 3 saniye kancalarını hem de kurgulanmış kusursuzluk vitrinlerini tek bakışta çözebiliyorsun. Şimdi Dijital Ehliyetini kazanmak için son adım: Modül 5 — Dijital Direksiyon seni bekliyor!',
+      'Muhteşem başarı, Dijital Ehliyet Ustası! 4 eğitim modülünün tamamını (1000 / 1000 XP) başarıyla tamamladın. Artık hem zaman/mekân hatalarını, hem piksel önyargısını, hem ilk 3 saniye kancalarını hem de kurgulanmış kusursuzluk vitrinlerini tek bakışta çözebiliyorsun. Şimdi Dijital Ehliyetini kazanmak için son adım: Modül 5 — Dijital Direksiyon seni bekliyor!',
   },
 };

@@ -563,7 +563,7 @@ export default function AssessmentBattery({ mode = 'pre' }) {
             Ön Test Yanıtların Güvenle Kaydedildi!
           </h1>
           <p className="text-sm sm:text-base text-slate-700 max-w-xl mx-auto leading-relaxed">
-            Tebrikler! Ön Test kaydın güvenli biçimde alındı. Artık Modül 1’den başlayarak Dijital Kalkan yolculuğuna
+            Tebrikler! Ön Test kaydın güvenli biçimde alındı. Artık Modül 1’den başlayarak Dijital Ehliyet yolculuğuna
             geçebilirsin.
           </p>
 
