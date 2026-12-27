@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { MODUL1_CLOSING, MODUL1_GEOGRAPHY_CASES, MODUL1_HISTORY_CASES } from '../src/data/modul1Data.js';
 import { MODUL5_STOPS } from '../src/data/modul5Data.js';
 import { DEFENSE_GEAR_CATALOG } from '../src/data/character-gear-data.js';
+import { STANDARD_STUDENTS_SEED } from '../src/data/standardStudents.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -199,7 +200,7 @@ class CdpSession {
       if (ok) return true;
       await sleep(100);
     }
-    const bodyPreview = await this.eval(`document.body?.innerText?.slice(0, 350) || ''`);
+    const bodyPreview = await this.eval(`document.body?.innerText?.slice(0, 400) || ''`);
     throw new Error(`Timed out waiting for ${label}. Current page preview:\n${bodyPreview}`);
   }
 
@@ -405,19 +406,26 @@ async function run() {
     cdp = await CdpSession.connect(target.webSocketDebuggerUrl);
 
     // =========================================================================
-    // FLOW A: Showcase & Navigation (Desktop 1280x800 & Mobile 375x812)
+    // FLOW A: Game Lobby (/), Closed Beta & Showcase (1280x800 & 375x812)
     // =========================================================================
-    console.log('[E2E] Flow A: Showcase & Navigation (1280x800 & 375x812)...');
+    console.log('[E2E] Flow A: Game Lobby (/), Closed Beta & Responsive Layout...');
     await cdp.setViewport(1280, 800, false);
     await cdp.goto(`${baseUrl}/`);
     await cdp.waitForText('Çifte Kalkanla Güçlen');
+    await cdp.waitForText('Kapalı Beta');
+    await cdp.waitForText('Üye alımları ölçme değerlendirme işleminden sonra açılacaktır.');
+    await cdp.waitForText('Öğrenci Girişi');
+    await cdp.waitForText('Jüri Paneli');
     await cdp.waitForText('Yasaklar Kapıyı Korur, Bilinçli Zihin Geleceği İnşa Eder');
     await cdp.waitForText('Karakterinle Geliş: Savaşsız Savunma Koleksiyonu');
-    await cdp.waitForText('Kız Dedektif');
-    await cdp.waitForText('Erkek Dedektif');
-    await cdp.waitForText('Kanıt Büyüteçli Dijital Gözlük');
-    await cdp.waitForText('Dijital Ehliyet Koruma Aurası');
     await cdp.waitForText('5 Duraklı Bilişsel Bağışıklık Yolculuğu');
+
+    const hiddenAdminLinksOnHome = await cdp.eval(`(() => {
+      const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') || '');
+      return hrefs.filter((h) => h.includes('/admin'));
+    })()`);
+    assert.deepEqual(hiddenAdminLinksOnHome, [], 'No /admin or /adminpaneli link may appear on /');
+
     await cdp.assertRasterImagesLoaded(
       [
         '/media/showcase/hero-cifte-kalkan.jpg',
@@ -430,7 +438,6 @@ async function run() {
     );
     await cdp.checkLayoutAndImages('Flow A Desktop 1280x800');
 
-    // Mobile 375x812 check
     await cdp.setViewport(375, 812, true);
     await cdp.checkLayoutAndImages('Flow A Mobile 375x812');
     await cdp.setViewport(1280, 800, false);
@@ -438,113 +445,174 @@ async function run() {
     console.log('[E2E] Flow A PASSED.');
 
     // =========================================================================
-    // FLOW B: Registration & Starter Character Selection (R2)
+    // FLOW B: Closed Beta /giris & Credentialed Jury Login (?mode=juri)
     // =========================================================================
-    console.log('[E2E] Flow B: Registration & Starter Character Selection...');
+    console.log('[E2E] Flow B: Closed Beta /giris & Credentialed Jury Panel...');
     await cdp.goto(`${baseUrl}/giris`);
-    await cdp.waitForText('Dedektif Giriş ve Kayıt Merkezi');
-    await cdp.assertRasterImagesLoaded(
-      [
-        '/media/characters/karakter-kiz-seviye-0.jpg',
-        '/media/characters/karakter-erkek-seviye-0.jpg',
-      ],
-      'Flow B /giris starter selector'
-    );
+    await cdp.waitForText('Çifte Kalkan Laboratuvarına Giriş Yap');
+    await cdp.waitForText('Öğrenci Girişi');
+    await cdp.waitForText('Kapalı Beta');
+    await cdp.waitForText('Üye alımları ölçme değerlendirme işleminden sonra açılacaktır.');
+    await cdp.waitForText('Jüri Paneli');
 
-    await cdp.clickButtonByText('7. Sınıf', { exact: true });
-    await cdp.setInputValue('#invite-code', 'DENEY2027');
-    await cdp.setInputValue('#pin-input', '4829');
-    await cdp.setInputValue('#pin-confirm', '4829');
-
-    // Select 'erkek' starter character
-    await cdp.clickButtonByText('Erkek Dedektif');
-    const erkekPressed = await cdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-        (b.innerText || '').includes('Erkek Dedektif')
-      );
-      return btn?.getAttribute('aria-pressed');
+    const authLeakCheck = await cdp.eval(`(() => {
+      const txt = document.body?.innerText || '';
+      return {
+        hasQuickTest: txt.includes('DK-D101') || txt.includes('DK-D102') || txt.includes('DK-K201'),
+        hasRegister: txt.includes('Yeni Dedektif Kaydı') || txt.includes('Anonim Dedektif Kodumu Oluştur'),
+        hasAdminLink: Array.from(document.querySelectorAll('a')).some((a) => (a.getAttribute('href') || '').includes('/admin')),
+      };
     })()`);
-    assert.equal(erkekPressed, 'true', 'Erkek Dedektif starter button must be aria-pressed="true"');
+    assert.equal(authLeakCheck.hasQuickTest, false, 'Quick test accounts must not appear on /giris');
+    assert.equal(authLeakCheck.hasRegister, false, 'Individual registration form must not appear on /giris');
+    assert.equal(authLeakCheck.hasAdminLink, false, 'No /admin link may appear on /giris');
+    await cdp.checkLayoutAndImages('Flow B /giris');
 
-    // Check both consent boxes
-    await cdp.eval(`(() => {
-      const boxes = Array.from(document.querySelectorAll('input[type="checkbox"]'));
-      boxes.forEach((box) => {
-        if (!box.checked) box.click();
-      });
-    })()`);
+    // Open ?mode=juri and verify bad jury credentials are rejected, then valid credentials succeed
+    await cdp.goto(`${baseUrl}/giris?mode=juri`);
+    await cdp.waitFor(`Boolean(document.querySelector('#jury-username'))`, 6000, 'Jury username input via ?mode=juri');
+    await cdp.setInputValue('#jury-username', 'tubitakjuri');
+    await cdp.setInputValue('#jury-password', 'yanlis');
+    await cdp.clickButtonByText('Jüri Paneline Giriş Yap');
+    await cdp.waitForText('hatalı');
 
-    await cdp.clickButtonByText('Anonim Dedektif Kodumu Oluştur');
-    await cdp.waitForText('Dedektif Kodun Oluşturuldu!');
-    await cdp.waitForText('Dedektif Karakter Kartı');
-    await cdp.waitForText('Savunma Seviyesi: 0 / 5');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-erkek-seviye-0.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow B createdCard'
-    );
+    await cdp.setInputValue('#jury-username', 'tubitakjuri');
+    await cdp.setInputValue('#jury-password', 'dijitalkalkan');
+    await cdp.clickButtonByText('Jüri Paneline Giriş Yap');
 
-    // Assert StudentCharacterCard is rendered outside cardRef (Anonim Kimlik Kartı)
-    const outsideCardRef = await cdp.eval(`(() => {
-      const headings = Array.from(document.querySelectorAll('h2'));
-      const identityCard = headings.find((h) => h.innerText.includes('Bilişsel Bağışıklık Dedektifi'))?.closest('div.rounded-2xl');
-      const charCard = headings.find((h) => h.innerText.includes('Dedektif Karakter Kartı'))?.closest('section');
-      if (!identityCard || !charCard) return false;
-      return !identityCard.contains(charCard);
-    })()`);
-    assert.equal(outsideCardRef, true, 'StudentCharacterCard must render outside cardRef');
-
-    await cdp.clickButtonByText('Yolculuk Paneline Başla');
     await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
-    await cdp.waitForText('Savunma Seviyesi: 0 / 5');
+    await cdp.waitForText('DK-JURI');
+    await cdp.waitForText('TÜBİTAK Jüri Demo');
+    await cdp.waitForText('Savunma Seviyesi: 4 / 5');
+    await cdp.assertRasterImagesLoaded(
+      ['/media/characters/karakter-kiz-seviye-4.jpg', ...EQUIPMENT_ICON_PATHS],
+      'Flow B DK-JURI /panel',
+      { headerPaths: ['/media/characters/karakter-kiz-seviye-4.jpg'] }
+    );
 
-    // Reload and verify localStorage persistence
+    // Jury completes Module 5 -> ehliyet-aurasi -> /mezuniyet & gender switch persistence
+    await cdp.goto(`${baseUrl}/modul-5`);
+    await cdp.waitForText('Modül 5: Dijital Direksiyon — Ehliyet Sınavı');
+    for (let idx = 0; idx < MODUL5_STOPS.length; idx += 1) {
+      const stop = MODUL5_STOPS[idx];
+      await cdp.waitForText(stop.title);
+      if (stop.requires3S) {
+        await cdp.clickButtonByText('Başlat', { exact: true });
+        await sleep(250);
+        await cdp.clickButtonByText('[S]ABİTLE & SESSİZE AL');
+        await cdp.waitForText('SABİTLENDİ VE SESSİZE ALINDI');
+      }
+      await cdp.clickButtonByText('Sevgi & Saygı');
+      const correctOpt = stop.options.find((o) => o.isCorrect);
+      assert.ok(correctOpt, `No correct option found for ${stop.id}`);
+      await cdp.clickButtonByText(correctOpt.label);
+      const isLastStop = idx === MODUL5_STOPS.length - 1;
+      await cdp.clickButtonByText(isLastStop ? 'Sınav Sonucunu Gör' : 'Sonraki Durağa Geç');
+    }
+
+    await cdp.waitForText('Dijital Ehliyet 101 Belgeni Kazandın!');
+    await cdp.waitForText('Dijital Ehliyet Koruma Aurası');
+    await cdp.clickButtonByText('Karakter Kartını Gör');
+    await cdp.waitForText('Savunma Seviyesi: 5 / 5');
+
+    await cdp.goto(`${baseUrl}/mezuniyet`);
+    await cdp.waitForText('Dijital Ehliyet 101 Belge Merkezi');
+    await cdp.waitForText('Savunma Seviyesi: 5 / 5');
+
+    await cdp.goto(`${baseUrl}/panel`);
+    await cdp.clickButtonByText('Erkek Karakter', { exact: true });
+    await cdp.waitFor(
+      `Array.from(document.querySelectorAll('button')).find((b) => (b.innerText || '').trim() === 'Erkek Karakter')?.getAttribute('aria-pressed') === 'true'`,
+      5000,
+      'Erkek Karakter toggle'
+    );
     await cdp.reload();
-    await cdp.waitForText('Dedektif Karakter Kartı');
-    await cdp.waitForText('Savunma Seviyesi: 0 / 5');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-erkek-seviye-0.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow B createdCard'
-    );
-    const persistedErkekOnPanel = await cdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-        (b.innerText || '').trim() === 'Erkek Karakter'
-      );
-      return btn?.getAttribute('aria-pressed');
-    })()`);
-    assert.equal(persistedErkekOnPanel, 'true', 'Starter character gender must persist across reload');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-erkek-seviye-0.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow B /panel after reload',
-      { headerPaths: ['/media/characters/karakter-erkek-seviye-0.jpg'] }
-    );
-    await cdp.checkLayoutAndImages('Flow B /panel');
+    await cdp.waitForText('Erkek Dedektif');
     cdp.assertNoConsoleErrors('Flow B');
     console.log('[E2E] Flow B PASSED.');
 
     // =========================================================================
-    // FLOW C (Part 1): Module 1 Completion & Defense Equipment Unlock (DK-D105)
+    // FLOW C: Student First Login (ogrenci1) -> /karakter-olustur -> /profil
     // =========================================================================
-    console.log('[E2E] Flow C (Part 1): DK-D105 Module 1 -> dijital-gozluk unlock...');
+    console.log('[E2E] Flow C: ogrenci1 First Login -> /karakter-olustur -> /profil...');
+    await cdp.eval(`sessionStorage.clear();`);
+    const ogrenci1Pin = STANDARD_STUDENTS_SEED[0].access_pin;
+
+    await cdp.goto(`${baseUrl}/giris`);
+    await cdp.setInputValue('#login-code', 'ogrenci1');
+    await cdp.setInputValue('#login-pin', ogrenci1Pin);
+    await cdp.clickButtonByText('Öğrenci Girişi Yap ve Oyuna Başla');
+
+    // First login must automatically redirect to /karakter-olustur
+    await cdp.waitFor(
+      `window.location.pathname === '/karakter-olustur'`,
+      8000,
+      'redirect to /karakter-olustur'
+    );
+    await cdp.waitForText('Dedektif Karakterini Oluştur');
+    await cdp.waitForText('Kız Dedektif');
+    await cdp.waitForText('Erkek Dedektif');
+
+    // Select Erkek Dedektif via radio label and submit
+    const pickedErkek = await cdp.eval(`(() => {
+      const input = document.querySelector('input[type="radio"][name="character-gender"][value="erkek"]');
+      if (!input) return false;
+      const label = input.closest('label');
+      if (label) label.click();
+      else input.click();
+      return input.checked;
+    })()`);
+    assert.equal(pickedErkek, true, 'Erkek Dedektif radio option must become checked');
+
+    await cdp.clickButtonByText('Karakterimi Onayla ve Profilime Geç');
+    await cdp.waitFor(
+      `window.location.pathname === '/profil'`,
+      8000,
+      'redirect to /profil after character creation'
+    );
+    await cdp.waitForText('Dedektif Profilim ve Gelişim Karnem');
+    await cdp.waitForText('ogrenci1');
+    await cdp.waitForText('Erkek Dedektif');
+    await cdp.waitForText('0 XP');
+    await cdp.waitForText('0 / 5');
+    await cdp.waitForText('5 Dedektif Rozeti');
+    await cdp.waitForText('Modül İlerleme Haritan');
+    await cdp.assertRasterImagesLoaded(
+      ['/media/characters/karakter-erkek-seviye-0.jpg', ...EQUIPMENT_ICON_PATHS],
+      'Flow C /profil',
+      { headerPaths: ['/media/characters/karakter-erkek-seviye-0.jpg'] }
+    );
+
+    // Reload /profil to confirm persistence of gender & character_created
+    await cdp.reload();
+    await cdp.waitForText('Dedektif Profilim ve Gelişim Karnem');
+    await cdp.waitForText('Erkek Dedektif');
+    await cdp.checkLayoutAndImages('Flow C /profil');
+
+    // Navigate to /panel via CTA and verify no redirect back to /karakter-olustur
+    await cdp.clickButtonByText('Yolculuk Paneline Geç');
+    await cdp.waitFor(
+      `window.location.pathname === '/panel'`,
+      8000,
+      'navigation to /panel from /profil'
+    );
+    await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
+    await cdp.waitForText('ogrenci1');
+    await cdp.waitForText('Erkek Dedektif');
+
+    // Also verify DK-D105 Module 1 completion -> dijital-gozluk unlock & 250 XP on /profil
     await cdp.eval(`sessionStorage.clear();`);
     await cdp.goto(`${baseUrl}/giris`);
-    await cdp.clickButtonByText('Kodumla Giriş Yap');
     await cdp.setInputValue('#login-code', 'DK-D105');
     await cdp.setInputValue('#login-pin', '1234');
-    await cdp.clickButtonByText('Laboratuvara Giriş Yap');
-
+    await cdp.clickButtonByText('Öğrenci Girişi Yap ve Oyuna Başla');
     await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
-    await cdp.waitForText('DK-D105');
-    await cdp.waitForText('Savunma Seviyesi: 0 / 5');
-
     await cdp.goto(`${baseUrl}/modul-1`);
     await cdp.waitForText('Modül 1: Sentetik Bellek ve Eko-Serap Laboratuvarı');
-
-    // Step 1: Warmup pick
     await cdp.clickButtonByText('Kare B — Abant Gölü');
     await cdp.waitForText('Algoritmik Göz Kamaşması Yakalandı!');
     await cdp.clickButtonByText('Etkinlik 1.2: Sentetik Bellek (4 Tarih Vakası) Bölümüne Geç');
 
-    // Helper for solving all 4 cases in Step 2 or Step 3 via real CDP pointer drag/release
     const solveEvidenceCases = async (cases, nextLabel) => {
       for (let i = 0; i < cases.length; i += 1) {
         const c = cases[i];
@@ -565,48 +633,25 @@ async function run() {
             };
           })()`);
           assert.ok(point, `Evidence stage not found for ${c.id}`);
-
-          await cdp.send('Input.dispatchMouseEvent', {
-            type: 'mousePressed',
-            x: point.x,
-            y: point.y,
-            button: 'left',
-            clickCount: 1,
-          });
-          await cdp.send('Input.dispatchMouseEvent', {
-            type: 'mouseMoved',
-            x: point.x,
-            y: point.y,
-            button: 'left',
-          });
-          await cdp.send('Input.dispatchMouseEvent', {
-            type: 'mouseReleased',
-            x: point.x,
-            y: point.y,
-            button: 'left',
-            clickCount: 1,
-          });
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y, button: 'left' });
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
           await sleep(100);
         }
-
         await cdp.waitForText(`Bulunan Kanıt: ${c.flaws.length} / ${c.flaws.length}`);
         const isLast = i === cases.length - 1;
         await cdp.clickButtonByText(isLast ? 'Bu Bölümü Tamamla ve Devam Et' : nextLabel);
       }
     };
 
-    // Step 2: 4 History Cases
     await solveEvidenceCases(MODUL1_HISTORY_CASES, 'Sıradaki Tarih Vakasına Geç');
-    // Step 3: 4 Geography Cases
     await cdp.waitForText('Etkinlik 1.3 — Eko-Serap: 4 Coğrafya Vakası');
     await solveEvidenceCases(MODUL1_GEOGRAPHY_CASES, 'Sıradaki Coğrafya Vakasına Geç');
 
-    // Step 4: Closing Classification, Values, Reflection
     await cdp.waitForText('Dedektiflik eğitimini tamamlamak üzeresin!');
     const boxTitleById = Object.fromEntries(
       MODUL1_CLOSING.classificationBoxes.map((b) => [b.id, b.title])
     );
-
     for (const card of MODUL1_CLOSING.classificationCards) {
       await cdp.clickButtonByText(card.text);
       const boxTitleJson = JSON.stringify(boxTitleById[card.correctBox]);
@@ -624,165 +669,117 @@ async function run() {
       assert.equal(clickedBox, true, `Could not click classification box for ${card.id}`);
       await sleep(90);
     }
-
     await cdp.waitForText('6 / 6 Yerleştirildi');
     await cdp.clickButtonByText('Doğru Bilgiye Saygı (Dürüstlük)');
     await cdp.clickButtonByText('Kültürel ve Doğal Mirasa Saygı');
-    await cdp.setInputValue(
-      'textarea',
-      '1890 Osmanlı çarşısında klima ve plastik duba görmek beni çok şaşırttı.'
-    );
+    await cdp.setInputValue('textarea', '1890 Osmanlı çarşısında klima görmek çok şaşırtıcıydı.');
     await cdp.clickButtonByText('Modül 1’i Tamamla ve Rozetini Al (+250 XP)');
-
-    await cdp.waitForText('Yeni Savunma Ekipmanı Karakterine Eklendi!');
     await cdp.waitForText('Kanıt Büyüteçli Dijital Gözlük');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/equipment/ekipman-1-gozluk.jpg'],
-      'Flow C Part 1 /modul-1 unlock card'
-    );
 
-    await cdp.clickButtonByText('Karakter Kartını Gör');
-    await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
-    await cdp.waitForText('Savunma Seviyesi: 1 / 5');
-    await cdp.waitForText('1 / 5 Açık');
-    await cdp.waitForText('Aktif Savunma');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-erkek-seviye-1.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow C Part 1 /panel',
-      { headerPaths: ['/media/characters/karakter-erkek-seviye-1.jpg'] }
-    );
-    await cdp.checkLayoutAndImages('Flow C Part 1 /panel');
-    cdp.assertNoConsoleErrors('Flow C Part 1');
-    console.log('[E2E] Flow C (Part 1) PASSED.');
+    await cdp.goto(`${baseUrl}/profil`);
+    await cdp.waitForText('250 XP');
+    await cdp.waitForText('1 / 5');
+    cdp.assertNoConsoleErrors('Flow C');
+    console.log('[E2E] Flow C PASSED.');
 
     // =========================================================================
-    // FLOW C (Part 2): Jury Demo -> Module 5 Exam -> ehliyet-aurasi unlock
+    // FLOW D: Legacy /admin Removed (Falls Back to /)
     // =========================================================================
-    console.log('[E2E] Flow C (Part 2): DK-JURI Module 5 -> ehliyet-aurasi unlock...');
+    console.log('[E2E] Flow D: Legacy /admin route fallback...');
     await cdp.eval(`sessionStorage.clear();`);
-    await cdp.goto(`${baseUrl}/giris`);
-    await cdp.clickButtonByText('Tek Tıkla Jüri Demo Moduna Geç');
-
-    await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
-    await cdp.waitForText('DK-JURI');
-    await cdp.waitForText('Savunma Seviyesi: 4 / 5');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-kiz-seviye-4.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow C Part 2 /panel before modul-5',
-      { headerPaths: ['/media/characters/karakter-kiz-seviye-4.jpg'] }
-    );
-
-    await cdp.goto(`${baseUrl}/modul-5`);
-    await cdp.waitForText('Modül 5: Dijital Direksiyon — Ehliyet Sınavı');
-
-    for (let idx = 0; idx < MODUL5_STOPS.length; idx += 1) {
-      const stop = MODUL5_STOPS[idx];
-      await cdp.waitForText(stop.title);
-
-      if (stop.requires3S) {
-        await cdp.clickButtonByText('Başlat', { exact: true });
-        await sleep(250);
-        await cdp.clickButtonByText('[S]ABİTLE & SESSİZE AL');
-        await cdp.waitForText('SABİTLENDİ VE SESSİZE ALINDI');
-      }
-
-      // Select one 3 Değer Filtresi Pusulası pill for realistic engagement
-      await cdp.clickButtonByText('Sevgi & Saygı');
-
-      const correctOpt = stop.options.find((o) => o.isCorrect);
-      assert.ok(correctOpt, `No correct option found for ${stop.id}`);
-      await cdp.clickButtonByText(correctOpt.label);
-
-      const isLastStop = idx === MODUL5_STOPS.length - 1;
-      await cdp.clickButtonByText(isLastStop ? 'Sınav Sonucunu Gör' : 'Sonraki Durağa Geç');
-    }
-
-    await cdp.waitForText('Dijital Ehliyet 101 Belgeni Kazandın!');
-    await cdp.waitForText('Yeni Savunma Ekipmanı Karakterine Eklendi!');
-    await cdp.waitForText('Dijital Ehliyet Koruma Aurası');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/equipment/ekipman-5-aura.jpg'],
-      'Flow C Part 2 /modul-5 unlock card'
-    );
-
-    await cdp.clickButtonByText('Karakter Kartını Gör');
-    await cdp.waitForText('Savunma Seviyesi: 5 / 5');
-    await cdp.waitForText('5 / 5 Açık');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-kiz-seviye-5.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow C Part 2 /panel after modul-5',
-      { headerPaths: ['/media/characters/karakter-kiz-seviye-5.jpg'] }
-    );
-
-    await cdp.goto(`${baseUrl}/mezuniyet`);
-    await cdp.waitForText('Dijital Ehliyet 101 Belge Merkezi');
-    await cdp.waitForText('Savunma Seviyesi: 5 / 5');
-    await cdp.waitForText('Dijital Ehliyet Koruma Aurası');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-kiz-seviye-5.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow C Part 2 /mezuniyet',
-      { headerPaths: ['/media/characters/karakter-kiz-seviye-5.jpg'] }
-    );
-    await cdp.checkLayoutAndImages('Flow C Part 2 /mezuniyet');
-    cdp.assertNoConsoleErrors('Flow C Part 2');
-    console.log('[E2E] Flow C (Part 2) PASSED.');
-
-    // =========================================================================
-    // FLOW D: Gender Switch Persistence on /panel
-    // =========================================================================
-    console.log('[E2E] Flow D: Gender Switch Persistence...');
-    await cdp.goto(`${baseUrl}/panel`);
-    await cdp.waitForText('Dedektif Karakter Kartı');
-
-    const initialGirlPressed = await cdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-        (b.innerText || '').trim() === 'Kız Karakter'
-      );
-      return btn?.getAttribute('aria-pressed');
-    })()`);
-    assert.equal(initialGirlPressed, 'true', 'DK-JURI should start as Kız Karakter');
-
-    await cdp.clickButtonByText('Erkek Karakter', { exact: true });
+    await cdp.goto(`${baseUrl}/admin`);
     await cdp.waitFor(
-      `Array.from(document.querySelectorAll('button')).find((b) => (b.innerText || '').trim() === 'Erkek Karakter')?.getAttribute('aria-pressed') === 'true'`,
-      5000,
-      'Erkek Karakter toggle'
+      `window.location.pathname === '/'`,
+      6000,
+      '/admin fallback redirect to /'
     );
-    await cdp.waitForText('Erkek Dedektif');
-
-    await cdp.reload();
-    await cdp.waitForText('Dedektif Karakter Kartı');
-    const reloadedErkekPressed = await cdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-        (b.innerText || '').trim() === 'Erkek Karakter'
-      );
-      return btn?.getAttribute('aria-pressed');
+    await cdp.waitForText('Çifte Kalkanla Güçlen');
+    const hasAdminOnLegacy = await cdp.eval(`(() => {
+      const txt = document.body?.innerText || '';
+      return txt.includes('Yönetici Paneli Girişi') || txt.includes('45 Standart Öğrenci');
     })()`);
-    assert.equal(reloadedErkekPressed, 'true', 'Switched gender Erkek Karakter must persist across reload');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-erkek-seviye-5.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow D /panel switched erkek',
-      { headerPaths: ['/media/characters/karakter-erkek-seviye-5.jpg'] }
-    );
-
-    // Toggle back to Kız Karakter and verify persistence as well
-    await cdp.clickButtonByText('Kız Karakter', { exact: true });
-    await cdp.waitFor(
-      `Array.from(document.querySelectorAll('button')).find((b) => (b.innerText || '').trim() === 'Kız Karakter')?.getAttribute('aria-pressed') === 'true'`,
-      5000,
-      'Kız Karakter toggle'
-    );
-    await cdp.reload();
-    await cdp.waitForText('Kız Dedektif');
-    await cdp.assertRasterImagesLoaded(
-      ['/media/characters/karakter-kiz-seviye-5.jpg', ...EQUIPMENT_ICON_PATHS],
-      'Flow D /panel switched back kiz',
-      { headerPaths: ['/media/characters/karakter-kiz-seviye-5.jpg'] }
-    );
+    assert.equal(hasAdminOnLegacy, false, '/admin must never open the admin panel');
     cdp.assertNoConsoleErrors('Flow D');
     console.log('[E2E] Flow D PASSED.');
 
-    console.log('[E2E] ALL 4 E2E FLOWS (A, B, C, D) PASSED SUCCESSFULLY!');
+    // =========================================================================
+    // FLOW E: Hidden /adminpaneli Login, 45 Roster, Manual Name & Anonymity
+    // =========================================================================
+    console.log('[E2E] Flow E: Hidden /adminpaneli, 45 Roster & Strict Anonymity...');
+    const manualTestName = 'Ahmet Gizli E2E';
+    await cdp.goto(`${baseUrl}/adminpaneli`);
+    await cdp.waitForText('Yönetici Paneli Girişi');
+    await cdp.setInputValue('#admin-username', 'dijitalehliyet');
+    await cdp.setInputValue('#admin-password', 'metehan2204');
+    await cdp.clickButtonByText('Yönetici Paneline Giriş Yap');
+
+    await cdp.waitForText('45 Standart Öğrenci Şifre ve Manuel İsim Yönetimi', 8000);
+
+    // Verify all 45 students (ogrenci1..ogrenci45) and their 4-digit PINs are listed
+    const rosterCheck = await cdp.eval(`(() => {
+      const expectedCodes = ${JSON.stringify(STANDARD_STUDENTS_SEED.map((s) => s.detective_code))};
+      const expectedPins = ${JSON.stringify(STANDARD_STUDENTS_SEED.map((s) => s.access_pin))};
+      const text = document.body?.innerText || '';
+      const missingCodes = expectedCodes.filter((c) => !text.includes(c));
+      const missingPins = expectedPins.filter((p) => !text.includes(p));
+      return { missingCodes, missingPins };
+    })()`);
+    assert.deepEqual(rosterCheck.missingCodes, [], `Missing student codes in /adminpaneli: ${JSON.stringify(rosterCheck.missingCodes)}`);
+    assert.deepEqual(rosterCheck.missingPins, [], `Missing student PINs in /adminpaneli: ${JSON.stringify(rosterCheck.missingPins)}`);
+
+    // Save manual name for ogrenci1
+    const manualInputSelector = 'table input[aria-label="ogrenci1 manuel isim"]';
+    await cdp.setInputValue(manualInputSelector, manualTestName);
+    const savedClick = await cdp.eval(`(() => {
+      const input = document.querySelector(${JSON.stringify(manualInputSelector)});
+      if (!input) return false;
+      const row = input.closest('tr');
+      const btn = row ? row.querySelector('button') : null;
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    assert.equal(savedClick, true, 'Save button for ogrenci1 manual name must be clickable');
+    await cdp.waitForText('ogrenci1 için manuel isim kaydı güncellendi.');
+
+    // Reload /adminpaneli and verify manual name persists
+    await cdp.reload();
+    await cdp.waitForText('45 Standart Öğrenci Şifre ve Manuel İsim Yönetimi', 8000);
+    const persistedName = await cdp.eval(`(() => {
+      const input = document.querySelector(${JSON.stringify(manualInputSelector)});
+      return input ? input.value : '';
+    })()`);
+    assert.equal(persistedName, manualTestName, 'Manual name for ogrenci1 must persist across reload');
+
+    // Log out of admin and log in as ogrenci1 -> manual name MUST NOT appear anywhere on /profil or /panel
+    await cdp.clickButtonByText('Yönetici Çıkışı');
+    await cdp.goto(`${baseUrl}/giris`);
+    await cdp.setInputValue('#login-code', 'ogrenci1');
+    await cdp.setInputValue('#login-pin', ogrenci1Pin);
+    await cdp.clickButtonByText('Öğrenci Girişi Yap ve Oyuna Başla');
+    await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');
+
+    const panelBodyText = await cdp.eval(`document.body?.innerText || ''`);
+    assert.equal(
+      panelBodyText.includes(manualTestName),
+      false,
+      'Manual student name must NEVER appear on /panel or Navbar'
+    );
+
+    await cdp.goto(`${baseUrl}/profil`);
+    await cdp.waitForText('Dedektif Profilim ve Gelişim Karnem');
+    const profilBodyText = await cdp.eval(`document.body?.innerText || ''`);
+    assert.equal(
+      profilBodyText.includes(manualTestName),
+      false,
+      'Manual student name must NEVER appear on /profil'
+    );
+
+    await cdp.checkLayoutAndImages('Flow E /profil');
+    cdp.assertNoConsoleErrors('Flow E');
+    console.log('[E2E] Flow E PASSED.');
+
+    console.log('[E2E] ALL 5 E2E FLOWS (A, B, C, D, E) PASSED SUCCESSFULLY!');
   } finally {
     if (cdp) cdp.close();
     killProcessTree(browserProc);

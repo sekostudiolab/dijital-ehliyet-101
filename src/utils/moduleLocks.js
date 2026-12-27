@@ -34,7 +34,7 @@ export function resolveModuleLockStatus({
 
   const locks = portalSettings?.moduleLocks || {};
 
-  // AK-01 & AK-02: Hem deney hem kontrol grubu için Son Test yalnızca /admin "Son Test Penceresi" kilidiyle yönetilir.
+  // AK-01 & AK-02: Hem deney hem kontrol grubu için Son Test yalnızca yönetici panelindeki "Son Test Penceresi" kilidiyle yönetilir.
   // Pencere açıldığında Ön Testini (modul-0) tamamlamış tüm öğrenciler (1000 XP veya Modül 5 şartı olmadan) erişebilir.
   if (moduleId === 'son-test') {
     const sonTestOpen = locks['son-test'] === true || locks.son_test === true;
@@ -43,7 +43,7 @@ export function resolveModuleLockStatus({
         status: 'post_test_window_locked',
         unlocked: false,
         reason:
-          'Son Test Penceresi henüz kapalıdır. Öğretmen/araştırmacı tarafından /admin panelinden açıldığında erişebilirsin.',
+          'Son Test Penceresi henüz kapalıdır. Bu pencere öğretmen veya araştırmacı panelinden açıldığında erişebilirsin.',
       };
     }
     const completedList = Array.isArray(user?.completed_modules) ? user.completed_modules : [];

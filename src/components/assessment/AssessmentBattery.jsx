@@ -122,7 +122,7 @@ export default function AssessmentBattery({ mode = 'pre' }) {
           </h1>
           <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
             {postLock.reason ||
-              'Son Test Penceresi, öğretmen veya araştırmacı tarafından /admin panelinden açıldığında her iki grup için erişime açılır.'}
+              'Son Test Penceresi, öğretmen veya araştırmacı panelinden açıldığında her iki grup için erişime açılır.'}
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link

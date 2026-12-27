@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Award, LogIn, LogOut, Menu, Shield, Sparkles, X } from 'lucide-react';
+import { Award, LogIn, LogOut, Menu, Shield, Sparkles, User, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
   getCharacterDefenseLevel,
@@ -75,15 +75,9 @@ function NavbarCharacterAvatar({ gender, completedModules }) {
 }
 
 export default function Navbar() {
-  const { user, isAuthenticated, role, logout, enterJuryDemo } = useAuth();
+  const { user, isAuthenticated, role, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
-
-  const handleJuryDemo = async () => {
-    await enterJuryDemo();
-    setMobileOpen(false);
-    navigate('/panel');
-  };
 
   const handleLogout = () => {
     logout('manual');
@@ -93,7 +87,7 @@ export default function Navbar() {
 
   const roleBadgeLabel =
     role === 'jury_demo'
-      ? 'Jüri Demo'
+      ? 'Jüri Paneli'
       : role === 'admin'
         ? 'Yönetici'
         : role === 'kontrol'
@@ -140,7 +134,14 @@ export default function Navbar() {
           {isAuthenticated ? (
             <>
               <Link
-                to="/panel"
+                to="/profil"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50/70 text-teal-900 px-3 py-2 min-h-[44px] text-xs font-bold whitespace-nowrap hover:bg-teal-100 transition"
+              >
+                <User className="w-4 h-4 text-immune-teal" />
+                Profilim
+              </Link>
+              <Link
+                to="/profil"
                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 pl-1.5 pr-3 py-1 min-h-[44px] hover:bg-slate-100 hover:border-teal-300 transition"
               >
                 <NavbarCharacterAvatar
@@ -159,7 +160,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 text-xs font-semibold whitespace-nowrap hover:bg-rose-100 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 min-h-[44px] text-xs font-semibold whitespace-nowrap hover:bg-rose-100 transition"
                 title="Ortak bilgisayarda oturumunu güvenle kapat"
               >
                 <LogOut className="w-4 h-4" />
@@ -168,20 +169,19 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={handleJuryDemo}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold whitespace-nowrap hover:bg-amber-100 transition"
+              <Link
+                to="/giris?mode=juri"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 min-h-[44px] text-xs font-semibold whitespace-nowrap hover:bg-amber-100 transition"
               >
                 <Award className="w-4 h-4 text-glare-amber" />
-                Jüri Demo
-              </button>
+                Jüri Paneli
+              </Link>
               <Link
                 to="/giris"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-shield-blue text-white px-4 py-2 text-xs font-semibold whitespace-nowrap hover:bg-blue-800 transition shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-shield-blue text-white px-4 py-2 min-h-[44px] text-xs font-semibold whitespace-nowrap hover:bg-blue-800 transition shadow-sm"
               >
                 <LogIn className="w-4 h-4" />
-                Dedektif Girişi / Kayıt
+                Öğrenci Girişi
               </Link>
             </>
           )}
@@ -218,7 +218,7 @@ export default function Navbar() {
             {isAuthenticated ? (
               <>
                 <Link
-                  to="/panel"
+                  to="/profil"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between gap-2 px-3 py-2 min-h-[44px] rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 transition"
                 >
@@ -228,6 +228,7 @@ export default function Navbar() {
                       completedModules={user?.completed_modules}
                     />
                     <span className="font-mono text-xs font-bold text-slate-900 truncate">{user.detective_code}</span>
+                    <span className="text-xs font-semibold text-immune-teal">• Profilim</span>
                   </span>
                   <span className="text-xs font-semibold text-immune-teal shrink-0">{user.xp || 0} XP</span>
                 </Link>
@@ -242,21 +243,21 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={handleJuryDemo}
+                <Link
+                  to="/giris?mode=juri"
+                  onClick={() => setMobileOpen(false)}
                   className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-950 px-4 py-2.5 text-sm font-semibold"
                 >
                   <Award className="w-4 h-4" />
-                  TÜBİTAK Jüri Demo Modu
-                </button>
+                  Jüri Paneli
+                </Link>
                 <Link
                   to="/giris"
                   onClick={() => setMobileOpen(false)}
                   className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-shield-blue text-white px-4 py-2.5 text-sm font-semibold"
                 >
                   <LogIn className="w-4 h-4" />
-                  Dedektif Girişi / Kayıt
+                  Öğrenci Girişi
                 </Link>
               </>
             )}

@@ -7,10 +7,16 @@ import {
   getStorageMode,
   getStudentByCode,
   loginStudent,
-  registerStudent,
   setDemoSessionActive,
+  updateStudentCharacter,
   updateStudentProgress,
 } from '../services/dataAdapter';
+import {
+  clearAdminSessionCredentials,
+  storeAdminSessionCredentials,
+  verifyAdminCredentials,
+  verifyJuryCredentials,
+} from '../services/credentialAuth';
 import { resolveModuleLockStatus } from '../utils/moduleLocks';
 import { clearActiveMeasurementAiLock } from '../utils/aiAccessPolicy';
 
@@ -68,6 +74,7 @@ export function AuthProvider({ children }) {
       clearTimers();
       window.sessionStorage.removeItem(SESSION_KEY);
       window.sessionStorage.removeItem(DEMO_PROFILE_SESSION_KEY);
+      clearAdminSessionCredentials();
       setDemoSessionActive(false);
       clearActiveMeasurementAiLock();
       setUser(null);
@@ -186,26 +193,14 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const register = useCallback(
-    async ({ grade, inviteCode, pin, consentConfirmed, avatarGender = 'kiz' }) => {
-      setDemoSessionActive(false);
-      window.sessionStorage.removeItem(DEMO_PROFILE_SESSION_KEY);
-      const created = await registerStudent({
-        grade,
-        inviteCode,
-        pin,
-        consentConfirmed,
-        avatarGender,
-      });
-      persistSessionUser(created);
-      return created;
-    },
-    [persistSessionUser]
-  );
+  const register = useCallback(async () => {
+    throw new Error('Kapalı Beta: Üye alımları ölçme değerlendirme işleminden sonra açılacaktır.');
+  }, []);
 
   const login = useCallback(
     async ({ detectiveCode, pin }) => {
       setDemoSessionActive(false);
+      clearAdminSessionCredentials();
       window.sessionStorage.removeItem(DEMO_PROFILE_SESSION_KEY);
       const loggedIn = await loginStudent({ detectiveCode, pin });
       persistSessionUser(loggedIn);
@@ -214,31 +209,95 @@ export function AuthProvider({ children }) {
     [persistSessionUser]
   );
 
-  const enterJuryDemo = useCallback(async () => {
-    setDemoSessionActive(true);
-    setPortalSettings(getPortalSettings({ role: 'jury_demo' }));
-    const demoUser = await getStudentByCode('DK-JURI', { role: 'jury_demo' });
-    if (demoUser) {
-      persistSessionUser(demoUser);
-      return demoUser;
-    }
-    const fallbackDemo = {
-      detective_code: 'DK-JURI',
-      role: 'jury_demo',
-      grade: 7,
-      group_type: 'demo',
-      avatar_gender: 'kiz',
-      consent_confirmed: true,
-      xp: 1000,
-      rank_title: calculateRank(1000).currentRank.title,
-      badges: ['kanit-gozu', 'baglam-dedektifi', 'uc-saniye-kalkani', 'hakikat-kaziyicisi'],
-      completed_modules: ['modul-0', 'modul-1', 'modul-2', 'modul-3', 'modul-4'],
-      glare_profile: { gorselSuphe: 88, baglamKontrolu: 84, ucSaniyeFreni: 82, kanitUretimi: 76 },
-      baseline_profile: { gorselSuphe: 34, baglamKontrolu: 30, ucSaniyeFreni: 28, kanitUretimi: 26 },
-    };
-    persistSessionUser(fallbackDemo);
-    return fallbackDemo;
-  }, [persistSessionUser]);
+  const loginAdmin = useCallback(
+    async ({ username, password }) => {
+      const { valid } = verifyAdminCredentials(username, password);
+      if (!valid) {
+        throw new Error('Yönetici kullanıcı adı veya şifre hatalı.');
+      }
+      setDemoSessionActive(false);
+      window.sessionStorage.removeItem(DEMO_PROFILE_SESSION_KEY);
+      storeAdminSessionCredentials(username, password);
+
+      const cloudAdmin = await getStudentByCode('DK-A001').catch(() => null);
+      const adminUser = {
+        ...(cloudAdmin || {
+          detective_code: 'DK-A001',
+          grade: 8,
+          group_type: 'admin',
+          avatar_gender: 'kiz',
+          consent_confirmed: true,
+          xp: 1250,
+          rank_title: '15 Yaş Öncesi Dijital Ehliyet Sahibi',
+          badges: ['kanit-gozu', 'baglam-dedektifi', 'uc-saniye-kalkani', 'hakikat-kaziyicisi', 'bilissel-mimar'],
+          completed_modules: ['modul-0', 'modul-1', 'modul-2', 'modul-3', 'modul-4', 'modul-5'],
+          glare_profile: { gorselSuphe: 100, baglamKontrolu: 100, ucSaniyeFreni: 100, kanitUretimi: 100 },
+          baseline_profile: { gorselSuphe: 50, baglamKontrolu: 50, ucSaniyeFreni: 50, kanitUretimi: 50 },
+        }),
+        detective_code: 'DK-A001',
+        role: 'admin',
+        group_type: 'admin',
+        character_created: true,
+      };
+      persistSessionUser(adminUser);
+      return adminUser;
+    },
+    [persistSessionUser]
+  );
+
+  const loginJury = useCallback(
+    async ({ username, password }) => {
+      const { valid } = verifyJuryCredentials(username, password);
+      if (!valid) {
+        throw new Error('Jüri kullanıcı adı veya şifre hatalı.');
+      }
+      clearAdminSessionCredentials();
+      setDemoSessionActive(true);
+      setPortalSettings(getPortalSettings({ role: 'jury_demo' }));
+      const demoUser = await getStudentByCode('DK-JURI', { role: 'jury_demo' }).catch(() => null);
+      const resolvedDemo = {
+        ...(demoUser || {
+          detective_code: 'DK-JURI',
+          grade: 7,
+          group_type: 'demo',
+          avatar_gender: 'kiz',
+          consent_confirmed: true,
+          xp: 1000,
+          rank_title: calculateRank(1000).currentRank.title,
+          badges: ['kanit-gozu', 'baglam-dedektifi', 'uc-saniye-kalkani', 'hakikat-kaziyicisi'],
+          completed_modules: ['modul-0', 'modul-1', 'modul-2', 'modul-3', 'modul-4'],
+          glare_profile: { gorselSuphe: 88, baglamKontrolu: 84, ucSaniyeFreni: 82, kanitUretimi: 76 },
+          baseline_profile: { gorselSuphe: 34, baglamKontrolu: 30, ucSaniyeFreni: 28, kanitUretimi: 26 },
+        }),
+        detective_code: 'DK-JURI',
+        role: 'jury_demo',
+        group_type: 'demo',
+        character_created: true,
+      };
+      persistSessionUser(resolvedDemo);
+      return resolvedDemo;
+    },
+    [persistSessionUser]
+  );
+
+  const completeCharacterCreation = useCallback(
+    async (gender) => {
+      if (!user) return null;
+      const normalizedGender = gender === 'erkek' ? 'erkek' : 'kiz';
+      const updated = await updateStudentCharacter(user.detective_code, {
+        avatarGender: normalizedGender,
+        characterCreated: true,
+      });
+      const nextUser = {
+        ...(updated || user),
+        avatar_gender: normalizedGender,
+        character_created: true,
+      };
+      persistSessionUser(nextUser);
+      return nextUser;
+    },
+    [user, persistSessionUser]
+  );
 
   const addXp = useCallback(
     async (amount) => {
@@ -329,6 +388,9 @@ export function AuthProvider({ children }) {
   );
 
   const role = user?.role || 'guest';
+  const needsCharacterCreation = Boolean(
+    user && (user.role === 'deney' || user.role === 'kontrol') && user.character_created !== true
+  );
 
   const getModuleLockStatus = useCallback(
     (moduleId) =>
@@ -348,6 +410,9 @@ export function AuthProvider({ children }) {
       role,
       loading,
       isAuthenticated: Boolean(user),
+      isAdmin: role === 'admin',
+      isJuryDemo: role === 'jury_demo',
+      isStudent: role === 'deney' || role === 'kontrol',
       sessionNotice,
       clearSessionNotice: () => setSessionNotice(''),
       idleWarning,
@@ -357,8 +422,11 @@ export function AuthProvider({ children }) {
       refreshPortalSettings,
       register,
       login,
+      loginAdmin,
+      loginJury,
       logout,
-      enterJuryDemo,
+      completeCharacterCreation,
+      needsCharacterCreation,
       addXp,
       awardBadge,
       completeModule,
@@ -379,8 +447,11 @@ export function AuthProvider({ children }) {
       refreshPortalSettings,
       register,
       login,
+      loginAdmin,
+      loginJury,
       logout,
-      enterJuryDemo,
+      completeCharacterCreation,
+      needsCharacterCreation,
       addXp,
       awardBadge,
       completeModule,

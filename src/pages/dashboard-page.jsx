@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
-  BarChart3,
   Bot,
   CheckCircle2,
   Clock,
@@ -11,6 +10,7 @@ import {
   Lock,
   Shield,
   Unlock,
+  User,
 } from 'lucide-react';
 import {
   Bar,
@@ -54,6 +54,10 @@ function DashboardContent() {
   const isAiBlockedForUser = Boolean(activeMeasurementAiLock && role !== 'admin');
 
   const completed = Array.isArray(user?.completed_modules) ? user.completed_modules : [];
+  const validModuleIds = new Set(MODULES.map((m) => m.id));
+  const completedModuleCount = new Set(
+    completed.filter((id) => validModuleIds.has(id))
+  ).size;
   const defenseLevel = getCharacterDefenseLevel(completed);
   const earnedBadges = Array.isArray(user?.badges) ? user.badges : [];
   const currentProfile = user?.glare_profile || {
@@ -127,7 +131,7 @@ function DashboardContent() {
             Bilişsel Bağışıklık Yolculuk Panelin
           </h1>
           <p className="text-sm text-slate-300 max-w-2xl">
-            Tamamladığın modül sayısı: <strong className="text-white">{completed.length} / {MODULES.length}</strong> •
+            Tamamladığın modül sayısı: <strong className="text-white">{completedModuleCount} / {MODULES.length}</strong> •
             Savunma Ekipmanı Sayacı:{' '}
             <strong className="text-teal-300">
               {defenseLevel} / {DEFENSE_GEAR_CATALOG.length} Savunma Ekipmanı Açık
@@ -137,6 +141,13 @@ function DashboardContent() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          <Link
+            to="/profil"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-teal-400/35 px-4 py-2.5 min-h-[44px] text-xs font-bold text-teal-200 transition"
+          >
+            <User className="w-4 h-4 text-teal-300" />
+            Profilim ve Gelişimim
+          </Link>
           {isAiBlockedForUser ? (
             <span
               className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-300 opacity-65 cursor-not-allowed"
@@ -161,15 +172,6 @@ function DashboardContent() {
             <GraduationCap className="w-4 h-4" />
             Son Test & Gelişim
           </Link>
-          {(role === 'admin' || role === 'jury_demo') && (
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 px-4 py-2.5 min-h-[44px] text-xs font-bold transition"
-            >
-              <BarChart3 className="w-4 h-4" />
-              Araştırmacı Analiz
-            </Link>
-          )}
         </div>
       </div>
 

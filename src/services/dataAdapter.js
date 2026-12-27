@@ -2,6 +2,15 @@ import { supabase, isSupabaseConfigured } from './supabaseClient.js';
 import { PROMPT_LOGBOOK_ENTRIES } from '../data/promptLogbookData.js';
 import { RANKS } from '../data/contentConfig.js';
 import { DEFAULT_MODULE_LOCKS } from '../utils/moduleLocks.js';
+import {
+  hashPin,
+  isStandardStudentCode,
+  normalizeDetectiveCode,
+  STANDARD_STUDENTS_SEED,
+} from '../data/standardStudents.js';
+import { verifyAdminCredentials } from './credentialAuth.js';
+
+export { hashPin, normalizeDetectiveCode };
 
 const ENV = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
 const ACTIVE_SESSION_KEY = 'de101_active_session_v1';
@@ -66,6 +75,7 @@ function writeSessionDemoProfile(profile) {
 
 const STORAGE_KEYS = {
   STUDENTS: 'de101_students_v3',
+  ADMIN_ROSTER: 'de101_admin_roster_v1',
   ASSESSMENTS: 'de101_assessments_v3',
   PHASE7_ASSESSMENTS: 'de101_phase7_assessments_v1',
   INTERACTIONS: 'de101_interactions_v5',
@@ -89,16 +99,6 @@ function getIsolatedDefaultSettings() {
     ...DEFAULT_SETTINGS,
     moduleLocks: { ...DEFAULT_SETTINGS.moduleLocks },
   };
-}
-
-export function hashPin(pin) {
-  const normalized = String(pin || '').trim();
-  let hash = 2166136261;
-  for (let i = 0; i < normalized.length; i += 1) {
-    hash ^= normalized.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `pin_${(hash >>> 0).toString(16)}`;
 }
 
 export function calculateRankFromXp(xp = 0) {
@@ -142,6 +142,21 @@ function isMissingAvatarGenderColumnError(error) {
     /avatar_gender/i.test(message) ||
     /avatar_gender/i.test(details) ||
     /avatar_gender/i.test(hint)
+  );
+}
+
+function isMissingCharacterCreatedColumnError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const message = String(error.message || '');
+  const details = String(error.details || '');
+  const hint = String(error.hint || '');
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    /character_created/i.test(message) ||
+    /character_created/i.test(details) ||
+    /character_created/i.test(hint)
   );
 }
 
@@ -204,6 +219,7 @@ function buildSeedStudents() {
     role: 'deney',
     group_type: 'deney',
     avatar_gender: SEED_AVATAR_GENDER_MAP[s.detective_code] || 'kiz',
+    character_created: true,
     consent_confirmed: true,
     rank_title: calculateRankFromXp(s.xp),
     created_at: now,
@@ -223,6 +239,7 @@ function buildSeedStudents() {
     grade: s.grade,
     group_type: 'kontrol',
     avatar_gender: SEED_AVATAR_GENDER_MAP[s.detective_code] || 'kiz',
+    character_created: true,
     consent_confirmed: true,
     xp: s.xp,
     rank_title: calculateRankFromXp(s.xp),
@@ -242,6 +259,7 @@ function buildSeedStudents() {
       grade: 7,
       group_type: 'demo',
       avatar_gender: SEED_AVATAR_GENDER_MAP['DK-JURI'],
+      character_created: true,
       consent_confirmed: true,
       xp: 1000,
       rank_title: calculateRankFromXp(1000),
@@ -259,6 +277,7 @@ function buildSeedStudents() {
       grade: 8,
       group_type: 'admin',
       avatar_gender: SEED_AVATAR_GENDER_MAP['DK-A001'],
+      character_created: true,
       consent_confirmed: true,
       xp: 1250,
       rank_title: '15 Yaş Öncesi Dijital Ehliyet Sahibi',
@@ -945,21 +964,112 @@ const DEMO_SEED_CODES = new Set([
   'ADMIN01',
 ]);
 
+function buildLocalStandardStudents(now = new Date().toISOString()) {
+  return STANDARD_STUDENTS_SEED.map(({ access_pin: _accessPin, ...student }) => ({
+    ...student,
+    is_demo: false,
+    character_created: false,
+    created_at: now,
+    updated_at: now,
+  }));
+}
+
+function buildDefaultAdminRoster(now = new Date().toISOString()) {
+  return STANDARD_STUDENTS_SEED.map((s) => ({
+    student_code: s.detective_code,
+    access_pin: s.access_pin,
+    manual_name: '',
+    updated_at: now,
+  }));
+}
+
+function ensureAdminRosterSeeded() {
+  if (typeof window === 'undefined') return;
+  const now = new Date().toISOString();
+  const existingRoster = readLocal(STORAGE_KEYS.ADMIN_ROSTER, null);
+  const existingByCode = new Map();
+  let needsRepair = !Array.isArray(existingRoster) || existingRoster.length !== STANDARD_STUDENTS_SEED.length;
+
+  if (Array.isArray(existingRoster)) {
+    for (const item of existingRoster) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        needsRepair = true;
+        continue;
+      }
+      const normalizedCode = normalizeDetectiveCode(item.student_code);
+      if (!isStandardStudentCode(normalizedCode)) {
+        needsRepair = true;
+        continue;
+      }
+      existingByCode.set(normalizedCode, {
+        manual_name: typeof item.manual_name === 'string' ? item.manual_name.trim().slice(0, 80) : '',
+        updated_at: typeof item.updated_at === 'string' && item.updated_at ? item.updated_at : now,
+      });
+    }
+  }
+
+  const nextRoster = STANDARD_STUDENTS_SEED.map((seed) => {
+    const prev = existingByCode.get(seed.detective_code);
+    if (!prev) {
+      needsRepair = true;
+    }
+    return {
+      student_code: seed.detective_code,
+      access_pin: seed.access_pin,
+      manual_name: prev ? prev.manual_name : '',
+      updated_at: prev ? prev.updated_at : now,
+    };
+  });
+
+  if (!needsRepair && Array.isArray(existingRoster)) {
+    const matchesOrderAndPins = existingRoster.every(
+      (row, idx) =>
+        row.student_code === nextRoster[idx].student_code &&
+        row.access_pin === nextRoster[idx].access_pin &&
+        typeof row.manual_name === 'string'
+    );
+    if (matchesOrderAndPins) return;
+  }
+
+  writeLocal(STORAGE_KEYS.ADMIN_ROSTER, nextRoster);
+}
+
 export function ensureSeeded() {
   if (typeof window === 'undefined') return;
   const tagDemo = (rows) => rows.map((r) => ({ ...r, is_demo: true }));
+  const now = new Date().toISOString();
 
   const existingStudents = readLocal(STORAGE_KEYS.STUDENTS, null);
   if (!Array.isArray(existingStudents) || existingStudents.length === 0) {
-    writeLocal(STORAGE_KEYS.STUDENTS, tagDemo(buildSeedStudents()));
+    writeLocal(STORAGE_KEYS.STUDENTS, [
+      ...tagDemo(buildSeedStudents()),
+      ...buildLocalStandardStudents(now),
+    ]);
   } else {
     const validStudents = existingStudents.filter((s) => s && typeof s === 'object' && !Array.isArray(s));
     if (validStudents.length === 0) {
-      writeLocal(STORAGE_KEYS.STUDENTS, tagDemo(buildSeedStudents()));
+      writeLocal(STORAGE_KEYS.STUDENTS, [
+        ...tagDemo(buildSeedStudents()),
+        ...buildLocalStandardStudents(now),
+      ]);
     } else {
       let changed = validStudents.length !== existingStudents.length;
+      const seenCodes = new Set();
       const patchedStudents = validStudents.map((s) => {
         let next = s;
+        if ('access_pin' in next || 'manual_name' in next) {
+          const { access_pin: _ap, manual_name: _mn, ...clean } = next;
+          next = clean;
+          changed = true;
+        }
+        const normalizedCode = normalizeDetectiveCode(next.detective_code);
+        if (normalizedCode && normalizedCode !== next.detective_code) {
+          next = { ...next, detective_code: normalizedCode };
+          changed = true;
+        }
+        if (next.detective_code) {
+          seenCodes.add(next.detective_code);
+        }
         if (DEMO_SEED_CODES.has(next.detective_code) && next.is_demo === undefined) {
           next = { ...next, is_demo: true };
           changed = true;
@@ -968,6 +1078,13 @@ export function ensureSeeded() {
           next = {
             ...next,
             avatar_gender: SEED_AVATAR_GENDER_MAP[next.detective_code] || 'kiz',
+          };
+          changed = true;
+        }
+        if (next.character_created === undefined) {
+          next = {
+            ...next,
+            character_created: !isStandardStudentCode(next.detective_code),
           };
           changed = true;
         }
@@ -981,11 +1098,22 @@ export function ensureSeeded() {
         }
         return next;
       });
+
+      const missingStandardStudents = buildLocalStandardStudents(now).filter(
+        (std) => !seenCodes.has(std.detective_code)
+      );
+      if (missingStandardStudents.length > 0) {
+        patchedStudents.push(...missingStandardStudents);
+        changed = true;
+      }
+
       if (changed) {
         writeLocal(STORAGE_KEYS.STUDENTS, patchedStudents);
       }
     }
   }
+
+  ensureAdminRosterSeeded();
 
   const seedMap = [
     [STORAGE_KEYS.ASSESSMENTS, buildSeedAssessments],
@@ -1128,10 +1256,16 @@ export function getStorageMode() {
 
 function sanitizeStudent(student) {
   if (!student) return null;
-  const { pin_hash: _pinHash, ...safe } = student;
+  const {
+    pin_hash: _pinHash,
+    access_pin: _accessPin,
+    manual_name: _manualName,
+    ...safe
+  } = student;
   return {
     ...safe,
     avatar_gender: normalizeAvatarGender(safe.avatar_gender),
+    character_created: safe.character_created !== undefined ? Boolean(safe.character_created) : true,
   };
 }
 
@@ -1166,7 +1300,7 @@ export async function getAllStudents(options = {}) {
 }
 
 export async function getStudentByCode(detectiveCode, options = {}) {
-  const code = String(detectiveCode || '').trim().toUpperCase();
+  const code = normalizeDetectiveCode(detectiveCode);
   if (!code) return null;
 
   if (code === 'DK-JURI' || isJuryDemoSession(options)) {
@@ -1197,96 +1331,13 @@ export async function getStudentByCode(detectiveCode, options = {}) {
   return sanitizeStudent(found);
 }
 
-export async function registerStudent({ grade, inviteCode, pin, consentConfirmed, avatarGender = 'kiz' }) {
-  ensureSeeded();
-  const settings = getPortalSettings();
-  const cleanInvite = String(inviteCode || '').trim().toUpperCase();
-  const cleanPin = String(pin || '').trim();
-  const parsedGrade = Number(grade);
-  const rawGender = avatarGender === undefined || avatarGender === null || avatarGender === '' ? 'kiz' : String(avatarGender).trim();
-
-  if (!['kiz', 'erkek'].includes(rawGender)) {
-    throw new Error('Lütfen geçerli bir başlangıç karakteri seç (kiz veya erkek).');
-  }
-  const normalizedGender = normalizeAvatarGender(rawGender);
-
-  if (![6, 7, 8].includes(parsedGrade)) {
-    throw new Error('Lütfen 6, 7 veya 8. sınıf düzeyini seç.');
-  }
-  if (!/^\d{4}$/.test(cleanPin)) {
-    throw new Error('PIN kodu tam olarak 4 rakamdan oluşmalıdır (ör. 4829).');
-  }
-  if (!consentConfirmed) {
-    throw new Error('Devam etmek için Gönüllü Katılım ve Veli Onam bilgisini onaylamalısın.');
-  }
-
-  let groupType = null;
-  if (cleanInvite === settings.inviteCodeDeney) {
-    groupType = 'deney';
-  } else if (cleanInvite === settings.inviteCodeKontrol) {
-    groupType = 'kontrol';
-  } else {
-    throw new Error(
-      `Davet kodu geçersiz. Öğretmeninden aldığın Deney (${settings.inviteCodeDeney}) veya Kontrol (${settings.inviteCodeKontrol}) kodunu gir.`
-    );
-  }
-
-  const localStudents = readLocal(STORAGE_KEYS.STUDENTS, []);
-  let allKnownStudents = localStudents;
-
-  if (isSupabaseConfigured && navigator.onLine) {
-    try {
-      const { data } = await supabase.from('students').select('detective_code');
-      if (Array.isArray(data) && data.length > 0) {
-        allKnownStudents = data;
-      }
-    } catch {
-      // Yerel liste ile devam
-    }
-  }
-
-  const detectiveCode = generateNextDetectiveCode(allKnownStudents, groupType);
-  const now = new Date().toISOString();
-  const defaultProfile = { gorselSuphe: 25, baglamKontrolu: 25, ucSaniyeFreni: 25, kanitUretimi: 25 };
-
-  const newStudent = {
-    detective_code: detectiveCode,
-    pin_hash: hashPin(cleanPin),
-    role: groupType,
-    grade: parsedGrade,
-    group_type: groupType,
-    avatar_gender: normalizedGender,
-    consent_confirmed: true,
-    xp: 0,
-    rank_title: RANKS[0].title,
-    badges: [],
-    completed_modules: [],
-    glare_profile: defaultProfile,
-    baseline_profile: defaultProfile,
-    created_at: now,
-    updated_at: now,
-  };
-
-  if (isSupabaseConfigured && navigator.onLine) {
-    try {
-      const { baseline_profile: _bp, ...dbPayload } = newStudent;
-      const { error } = await supabase.from('students').insert(dbPayload);
-      if (error && isMissingAvatarGenderColumnError(error)) {
-        const { avatar_gender: _ag, ...compatPayload } = dbPayload;
-        await supabase.from('students').insert(compatPayload);
-      }
-    } catch {
-      // Sessiz yerel yedek
-    }
-  }
-
-  writeLocal(STORAGE_KEYS.STUDENTS, [...localStudents, newStudent]);
-  return sanitizeStudent(newStudent);
+export async function registerStudent() {
+  throw new Error('Kapalı Beta: Üye alımları ölçme değerlendirme işleminden sonra açılacaktır.');
 }
 
 export async function loginStudent({ detectiveCode, pin }) {
   ensureSeeded();
-  const code = String(detectiveCode || '').trim().toUpperCase();
+  const code = normalizeDetectiveCode(detectiveCode);
   const cleanPin = String(pin || '').trim();
   if (!code || !/^\d{4}$/.test(cleanPin)) {
     throw new Error('Dedektif Kodunu ve 4 haneli PIN kodunu eksiksiz girmelisin.');
@@ -1315,7 +1366,7 @@ export async function loginStudent({ detectiveCode, pin }) {
   const students = readLocal(STORAGE_KEYS.STUDENTS, []);
   const found = students.find((s) => s.detective_code === code);
   if (!found) {
-    throw new Error('Bu Dedektif Kodu kayıtlı değil. Kodunu kontrol et veya yeni kayıt oluştur.');
+    throw new Error('Bu Dedektif Kodu kayıtlı değil. Kodunu kontrol et.');
   }
   if (found.role === 'admin' && !found.pin_hash) {
     throw new Error(
@@ -1329,11 +1380,15 @@ export async function loginStudent({ detectiveCode, pin }) {
 }
 
 export async function updateStudentProgress(detectiveCode, patch, options = {}) {
-  const code = String(detectiveCode || '').trim().toUpperCase();
+  const code = normalizeDetectiveCode(detectiveCode);
   const now = new Date().toISOString();
-  const normalizedPatch = { ...(patch || {}) };
+  const { access_pin: _ap, manual_name: _mn, ...rawPatch } = patch || {};
+  const normalizedPatch = { ...rawPatch };
   if (normalizedPatch.avatar_gender !== undefined) {
     normalizedPatch.avatar_gender = normalizeAvatarGender(normalizedPatch.avatar_gender);
+  }
+  if (normalizedPatch.character_created !== undefined) {
+    normalizedPatch.character_created = Boolean(normalizedPatch.character_created);
   }
 
   // ER-01: Jüri Demo oturumu gerçek Supabase / localStorage kayıtlarını asla değiştirmez
@@ -1393,10 +1448,15 @@ export async function updateStudentProgress(detectiveCode, patch, options = {}) 
           normalizedPatch.avatar_gender !== undefined ? normalizedPatch.avatar_gender : source.avatar_gender
         );
       }
+      if (normalizedPatch.character_created !== undefined) {
+        dbPatch.character_created = Boolean(normalizedPatch.character_created);
+      }
 
       const { error } = await supabase.from('students').update(dbPatch).eq('detective_code', code);
-      if (error && isMissingAvatarGenderColumnError(error)) {
-        const { avatar_gender: _ag, ...compatPatch } = dbPatch;
+      if (error && (isMissingAvatarGenderColumnError(error) || isMissingCharacterCreatedColumnError(error))) {
+        const compatPatch = { ...dbPatch };
+        if (isMissingAvatarGenderColumnError(error)) delete compatPatch.avatar_gender;
+        if (isMissingCharacterCreatedColumnError(error)) delete compatPatch.character_created;
         await supabase.from('students').update(compatPatch).eq('detective_code', code);
       }
     } catch {
@@ -1405,6 +1465,209 @@ export async function updateStudentProgress(detectiveCode, patch, options = {}) 
   }
 
   return sanitizeStudent(updated);
+}
+
+export async function updateStudentCharacter(
+  detectiveCode,
+  { avatarGender, characterCreated = true } = {},
+  options = {}
+) {
+  const code = normalizeDetectiveCode(detectiveCode);
+  if (!code) {
+    throw new Error('Dedektif kodu gerekli.');
+  }
+  const normalizedGender = normalizeAvatarGender(avatarGender);
+  const nextCharacterCreated = Boolean(characterCreated);
+  const now = new Date().toISOString();
+
+  if (code === 'DK-JURI' || isJuryDemoSession(options)) {
+    const baseDemo =
+      (code === 'DK-JURI' ? readSessionDemoProfile() : null) ||
+      getIsolatedDemoDataset().students.find((s) => s.detective_code === code) || {
+        detective_code: code,
+        role: 'jury_demo',
+        group_type: 'demo',
+      };
+    const nextDemo = {
+      ...baseDemo,
+      avatar_gender: normalizedGender,
+      character_created: nextCharacterCreated,
+      updated_at: now,
+    };
+    if (code === 'DK-JURI') {
+      writeSessionDemoProfile(nextDemo);
+    }
+    return sanitizeStudent(nextDemo);
+  }
+
+  ensureSeeded();
+  const students = readLocal(STORAGE_KEYS.STUDENTS, []);
+  const idx = students.findIndex((s) => s.detective_code === code);
+  let updated = null;
+  if (idx !== -1) {
+    updated = {
+      ...students[idx],
+      avatar_gender: normalizedGender,
+      character_created: nextCharacterCreated,
+      updated_at: now,
+    };
+    students[idx] = updated;
+    writeLocal(STORAGE_KEYS.STUDENTS, students);
+  }
+
+  if (isSupabaseConfigured && isOnlineBrowser()) {
+    try {
+      const dbPatch = {
+        avatar_gender: normalizedGender,
+        character_created: nextCharacterCreated,
+        updated_at: now,
+      };
+      const { error } = await supabase.from('students').update(dbPatch).eq('detective_code', code);
+      if (error && (isMissingCharacterCreatedColumnError(error) || isMissingAvatarGenderColumnError(error))) {
+        const compatPatch = { ...dbPatch };
+        if (isMissingCharacterCreatedColumnError(error)) delete compatPatch.character_created;
+        if (isMissingAvatarGenderColumnError(error)) delete compatPatch.avatar_gender;
+        await supabase.from('students').update(compatPatch).eq('detective_code', code);
+      }
+    } catch {
+      // Yerel güncelleme korundu
+    }
+  }
+
+  return sanitizeStudent(
+    updated || {
+      detective_code: code,
+      avatar_gender: normalizedGender,
+      character_created: nextCharacterCreated,
+      updated_at: now,
+    }
+  );
+}
+
+function sortRosterRows(rows = []) {
+  const extractNum = (code) => {
+    const match = String(code || '').match(/(\d+)/);
+    return match ? Number(match[1]) : 999999;
+  };
+  return [...rows].sort((a, b) => {
+    const diff = extractNum(a.student_code) - extractNum(b.student_code);
+    if (diff !== 0) return diff;
+    return String(a.student_code || '').localeCompare(String(b.student_code || ''));
+  });
+}
+
+export async function getAdminStudentRoster(credentials = {}, options = {}) {
+  if (isJuryDemoSession(options)) {
+    throw new Error('Jüri Demo modu salt-okunurdur; öğrenci şifre ve isim listesine erişilemez.');
+  }
+  const username = String(credentials?.username || '').trim().toLowerCase();
+  const password = String(credentials?.password || '').trim();
+  if (!verifyAdminCredentials(username, password).valid) {
+    throw new Error('Yönetici kimlik doğrulaması başarısız.');
+  }
+
+  ensureSeeded();
+  const localRoster = readLocal(STORAGE_KEYS.ADMIN_ROSTER, buildDefaultAdminRoster());
+  const localStudents = readLocal(STORAGE_KEYS.STUDENTS, []);
+  const studentMap = new Map(localStudents.map((s) => [s.detective_code, s]));
+
+  if (isSupabaseConfigured && isOnlineBrowser()) {
+    try {
+      const { data, error } = await supabase.rpc('admin_get_student_roster', {
+        p_username: username,
+        p_password: password,
+      });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const syncedLocalRoster = sortRosterRows(data).map((row) => ({
+          student_code: row.student_code,
+          access_pin: row.access_pin,
+          manual_name: row.manual_name || '',
+          updated_at: row.updated_at || new Date().toISOString(),
+        }));
+        writeLocal(STORAGE_KEYS.ADMIN_ROSTER, syncedLocalRoster);
+        return sortRosterRows(data);
+      }
+    } catch {
+      // Yerel yedek listeye düş
+    }
+  }
+
+  const merged = localRoster.map((row) => {
+    const student = studentMap.get(row.student_code);
+    return {
+      student_code: row.student_code,
+      access_pin: row.access_pin,
+      manual_name: row.manual_name || '',
+      role: student?.role || 'deney',
+      group_type: student?.group_type || 'deney',
+      grade: student?.grade || 7,
+      avatar_gender: normalizeAvatarGender(student?.avatar_gender),
+      character_created: student?.character_created !== undefined ? Boolean(student.character_created) : false,
+      xp: Number(student?.xp || 0),
+      completed_modules: Array.isArray(student?.completed_modules) ? student.completed_modules : [],
+      updated_at: row.updated_at || student?.updated_at || new Date().toISOString(),
+    };
+  });
+
+  return sortRosterRows(merged);
+}
+
+export async function updateAdminStudentManualName(
+  { username, password, studentCode, manualName } = {},
+  options = {}
+) {
+  if (isJuryDemoSession(options)) {
+    throw new Error('Jüri Demo modu salt-okunurdur; öğrenci isimleri güncellenemez.');
+  }
+  const normalizedUser = String(username || '').trim().toLowerCase();
+  const normalizedPass = String(password || '').trim();
+  if (!verifyAdminCredentials(normalizedUser, normalizedPass).valid) {
+    throw new Error('Yönetici kimlik doğrulaması başarısız.');
+  }
+
+  const code = normalizeDetectiveCode(studentCode);
+  if (!isStandardStudentCode(code)) {
+    throw new Error('Geçerli bir standart öğrenci kodu seçilmelidir (ogrenci1–ogrenci45).');
+  }
+  const cleanName = String(manualName || '').trim().slice(0, 80);
+  const now = new Date().toISOString();
+
+  ensureSeeded();
+  let cloudRow = null;
+  if (isSupabaseConfigured && isOnlineBrowser()) {
+    const { data, error } = await supabase.rpc('admin_update_student_manual_name', {
+      p_username: normalizedUser,
+      p_password: normalizedPass,
+      p_student_code: code,
+      p_manual_name: cleanName,
+    });
+    if (error) {
+      throw new Error(error.message || 'Manuel isim Supabase üzerine kaydedilemedi.');
+    }
+    cloudRow = Array.isArray(data) ? data[0] : data;
+  }
+
+  const localRoster = readLocal(STORAGE_KEYS.ADMIN_ROSTER, buildDefaultAdminRoster(now));
+  let updatedRow = null;
+  const nextRoster = localRoster.map((row) => {
+    if (row.student_code !== code) return row;
+    updatedRow = {
+      ...row,
+      manual_name: cloudRow?.manual_name ?? cleanName,
+      updated_at: cloudRow?.updated_at || now,
+    };
+    return updatedRow;
+  });
+  writeLocal(STORAGE_KEYS.ADMIN_ROSTER, nextRoster);
+
+  return (
+    updatedRow || {
+      student_code: code,
+      access_pin: cloudRow?.access_pin || '',
+      manual_name: cleanName,
+      updated_at: now,
+    }
+  );
 }
 
 export async function saveAssessmentResult(result, options = {}) {
@@ -1974,7 +2237,7 @@ export function exportAllLocalDataJson(options = {}) {
   ensureSeeded();
   return {
     exportedAt: new Date().toISOString(),
-    students: readLocal(STORAGE_KEYS.STUDENTS, []),
+    students: readLocal(STORAGE_KEYS.STUDENTS, []).map(({ manual_name: _mn, access_pin: _ap, ...safe }) => safe),
     assessments: readLocal(STORAGE_KEYS.ASSESSMENTS, []),
     phase7Assessments: readLocal(STORAGE_KEYS.PHASE7_ASSESSMENTS, []),
     interactions: readLocal(STORAGE_KEYS.INTERACTIONS, []),

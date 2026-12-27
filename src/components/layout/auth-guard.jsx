@@ -1,11 +1,10 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Award, Lock, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export default function AuthGuard({ children, allowedRoles = null }) {
-  const { isAuthenticated, loading, role, enterJuryDemo } = useAuth();
-  const navigate = useNavigate();
+export default function AuthGuard({ children, allowedRoles = null, requireCharacter = true }) {
+  const { user, isAuthenticated, loading, role } = useAuth();
 
   if (loading) {
     return (
@@ -25,10 +24,10 @@ export default function AuthGuard({ children, allowedRoles = null }) {
           <div className="w-14 h-14 rounded-2xl bg-blue-50 text-shield-blue flex items-center justify-center mx-auto">
             <Lock className="w-7 h-7" />
           </div>
-          <h2 className="mt-4 font-display text-xl font-bold text-slate-900">Dedektif Girişi Gerekli</h2>
+          <h2 className="mt-4 font-display text-xl font-bold text-slate-900">Öğrenci Girişi Gerekli</h2>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            Bu laboratuvar alanını görmek için anonim Dedektif Kodunla giriş yapabilir ya da TÜBİTAK Jüri Demo
-            Modu ile tüm ekranları tek tıkla inceleyebilirsin.
+            Bu laboratuvar alanını görmek için sana tanımlanan anonim Öğrenci Kodunla giriş yapabilir ya da
+            şifreli TÜBİTAK Jüri Paneli üzerinden tüm ekranları inceleyebilirsin.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
@@ -36,19 +35,15 @@ export default function AuthGuard({ children, allowedRoles = null }) {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-shield-blue text-white px-5 py-2.5 text-sm font-semibold hover:bg-blue-800 transition"
             >
               <LogIn className="w-4 h-4" />
-              Giriş / Kayıt Merkezi
+              Öğrenci Giriş Merkezi
             </Link>
-            <button
-              type="button"
-              onClick={async () => {
-                await enterJuryDemo();
-                navigate('/panel');
-              }}
+            <Link
+              to="/giris?mode=juri"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-300 px-5 py-2.5 text-sm font-semibold hover:bg-amber-200 transition"
             >
               <Award className="w-4 h-4 text-glare-amber" />
-              TÜBİTAK Jüri Demo
-            </button>
+              Jüri Paneli
+            </Link>
           </div>
         </div>
       </div>
@@ -72,6 +67,14 @@ export default function AuthGuard({ children, allowedRoles = null }) {
         </div>
       </div>
     );
+  }
+
+  if (
+    requireCharacter &&
+    (role === 'deney' || role === 'kontrol') &&
+    user?.character_created !== true
+  ) {
+    return <Navigate to="/karakter-olustur" replace />;
   }
 
   return children;

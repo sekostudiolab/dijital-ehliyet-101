@@ -51,7 +51,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/giris" className="inline-flex items-center min-h-[44px] py-2 hover:text-white transition">
-                  Anonim Giriş
+                  Kapalı Beta Giriş
                 </Link>
               </li>
             </ul>
@@ -61,10 +61,10 @@ export default function Footer() {
             <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-3.5 text-xs">
               <div className="flex items-center gap-2 text-teal-300 font-semibold">
                 <Lock className="w-4 h-4" />
-                %100 Anonim ve KVKK Uyumlu
+                Kapalı Beta • %100 Anonim ve KVKK Uyumlu
               </div>
               <p className="mt-1 text-slate-400">
-                Gerçek ad, soyad, e-posta, telefon veya fotoğraf asla toplanmaz. Yalnızca Dedektif Kodu ve 4 haneli PIN kullanılır.
+                Üye alımları ölçme değerlendirme işleminden sonra açılacaktır. Öğrenci ekranlarında yalnızca anonim Öğrenci Kodu ve 4 haneli şifre kullanılır.
               </p>
             </div>
             <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-3.5 text-xs flex items-center gap-2.5">

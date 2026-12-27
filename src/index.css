@@ -33,6 +33,36 @@
   box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
 }
 
+.game-lobby-grid {
+  background-image:
+    linear-gradient(to right, rgba(45, 212, 191, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.game-hud-panel {
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(17, 36, 72, 0.88));
+  box-shadow:
+    0 24px 48px -18px rgba(2, 6, 23, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.game-choice-card {
+  border: 2px solid rgba(148, 163, 184, 0.25);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.game-choice-card:has(> input:checked) {
+  border-color: #2dd4bf;
+  outline: 2px solid rgba(45, 212, 191, 0.35);
+  outline-offset: 2px;
+}
+
+.game-choice-card:has(> input:focus-visible) {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
 @keyframes hookKenBurns {
   0% {
     transform: scale(1) translate3d(0, 0, 0);

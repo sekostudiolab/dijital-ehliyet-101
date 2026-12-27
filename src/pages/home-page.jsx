@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
   CheckCircle2,
   Compass,
   Eye,
+  Gamepad2,
   HeartHandshake,
+  Lock,
   LogIn,
   Microscope,
   PauseCircle,
@@ -14,6 +16,7 @@ import {
   Shield,
   ShieldCheck,
   Sparkles,
+  User,
 } from 'lucide-react';
 import {
   HOME_GLARE_CARD_SCENARIOS,
@@ -66,7 +69,6 @@ function StarterCharacterPreview({ character }) {
               </linearGradient>
             </defs>
             <rect width="300" height="400" fill={`url(#bg-${character.id})`} />
-            {/* Pedestal */}
             <ellipse
               cx="150"
               cy="356"
@@ -78,30 +80,22 @@ function StarterCharacterPreview({ character }) {
               strokeOpacity="0.45"
               strokeWidth="2"
             />
-            {/* Hair */}
             {isGirl ? (
               <path d="M98 122 C98 58, 202 58, 202 122 L212 182 L88 182 Z" fill="#3b261d" />
             ) : (
               <path d="M104 114 C104 60, 196 60, 196 114 C180 94, 120 94, 104 114 Z" fill="#271914" />
             )}
-            {/* Head */}
             <circle cx="150" cy="116" r="38" fill="#fde68a" />
-            {/* Eyes & Friendly Smile */}
             <circle cx="136" cy="114" r="4" fill="#0f172a" />
             <circle cx="164" cy="114" r="4" fill="#0f172a" />
             <path d="M138 130 Q150 140 162 130" fill="none" stroke="#92400e" strokeWidth="3" strokeLinecap="round" />
-            {/* Red School Uniform Top */}
             <path d="M94 174 Q150 156 206 174 L218 258 L82 258 Z" fill="#dc2626" />
-            {/* White School Collar */}
             <path d="M128 164 L150 190 L172 164 L160 158 L150 172 L140 158 Z" fill="#ffffff" />
-            {/* Arms (Red Uniform Sleeves) */}
             <path d="M94 176 L68 238 L86 244 L104 196 Z" fill="#b91c1c" />
             <path d="M206 176 L232 238 L214 244 L196 196 Z" fill="#b91c1c" />
-            {/* Navy School Pants */}
             <rect x="104" y="258" width="40" height="88" rx="10" fill="#1e3a8a" />
             <rect x="156" y="258" width="40" height="88" rx="10" fill="#1e3a8a" />
             <rect x="104" y="254" width="92" height="16" rx="4" fill="#172554" />
-            {/* Detective Emblem */}
             <circle cx="176" cy="204" r="10" fill="#0f172a" stroke="#2dd4bf" strokeWidth="2" />
             <path d="M172 204 L175 207 L181 201" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinecap="round" />
           </svg>
@@ -189,8 +183,12 @@ function GearIconPreview({ item }) {
 }
 
 export default function HomePage() {
-  const { enterJuryDemo, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { isAuthenticated, needsCharacterCreation, user } = useAuth();
+
+  const optionalGameMedia =
+    typeof __OPTIONAL_GAME_MEDIA__ !== 'undefined' ? __OPTIONAL_GAME_MEDIA__ : {};
+  const optionalHeroSrc = optionalGameMedia?.hero || null;
+  const [heroBackdropFailed, setHeroBackdropFailed] = useState(false);
 
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [guess, setGuess] = useState(null);
@@ -205,27 +203,65 @@ export default function HomePage() {
     setCurtainOpen(false);
   };
 
-  const handleJuryDemo = async () => {
-    await enterJuryDemo();
-    navigate('/panel');
-  };
-
   return (
     <div className="space-y-16 pb-8">
-      {/* 1. Hero Bölümü */}
-      <section className="relative overflow-hidden bg-lab-navy text-white border-b border-slate-800">
-        <div className="absolute inset-0 opacity-20 lab-grid-bg" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      {/* 1. Oyun Lobisi & Görev Komuta Merkezi Hero Bölümü */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-lab-navy to-slate-900 text-white border-b border-teal-500/20">
+        {/* Arka plan görseli (varsa opsiyonel hero, yoksa diskteki doğrulanmış hero görseli) */}
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+          {optionalHeroSrc && !heroBackdropFailed ? (
+            <img
+              src={optionalHeroSrc}
+              alt=""
+              aria-hidden="true"
+              onError={() => setHeroBackdropFailed(true)}
+              className="w-full h-full object-cover opacity-20"
+            />
+          ) : (
+            <img
+              src="/media/showcase/hero-cifte-kalkan.jpg"
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover opacity-15"
+            />
+          )}
+          <div className="absolute inset-0 game-lobby-grid opacity-70" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-lab-navy/85 to-slate-950/90" />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+          {/* Üst Oyun HUD Durum Çubuğu */}
+          <div className="mb-8 rounded-2xl border border-teal-400/25 bg-slate-950/75 backdrop-blur-md px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/20 border border-teal-400/40 px-3 py-1 text-xs font-bold text-teal-200">
+                <Gamepad2 className="w-3.5 h-3.5" />
+                Görev Komuta Lobisi
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-xs font-bold text-amber-200">
+                <Lock className="w-3.5 h-3.5" />
+                Kapalı Beta
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-300">
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" aria-hidden="true" />
+                SUNUCU AKTİF • 45 ÖĞRENCİ SLOTU
+              </span>
+              <span className="hidden sm:inline text-slate-500">|</span>
+              <span className="text-sky-300">TÜBİTAK 2204-B</span>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-teal-500/15 border border-teal-400/30 px-3.5 py-1.5 text-xs font-semibold text-teal-300">
-                <ShieldCheck className="w-4 h-4" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/15 border border-sky-400/30 px-3.5 py-1.5 text-xs font-semibold text-sky-200">
+                <ShieldCheck className="w-4 h-4 text-teal-300" />
                 TÜBİTAK 2204-B Değerler Eğitimi & Medya Okuryazarlığı Portalı
               </div>
 
               <h1 className="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-tight">
                 Çifte Kalkanla Güçlen:{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-sky-400">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-sky-300 to-amber-200">
                   15 Yaş Öncesi Dijital Ehliyet
                 </span>
               </h1>
@@ -239,61 +275,89 @@ export default function HomePage() {
                 geliştirilmiştir.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              {/* Kapalı Beta Bilgilendirme Kutusu */}
+              <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 backdrop-blur-sm p-4 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 text-slate-950 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider">
+                    <Lock className="w-3 h-3" />
+                    Kapalı Beta
+                  </span>
+                  <span className="text-xs font-bold text-amber-200">
+                    Araştırma Uygulama Dönemi
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-amber-50 font-medium leading-relaxed">
+                  Üye alımları ölçme değerlendirme işleminden sonra açılacaktır. Bu süreçte yalnızca çalışma
+                  kapsamında tanımlanan öğrenci hesapları ve şifreli TÜBİTAK Jüri Paneli erişime açıktır.
+                </p>
+              </div>
+
+              {/* Oyun Lobisi Ana Aksiyon Butonları */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 {isAuthenticated ? (
-                  <Link
-                    to="/panel"
-                    className="inline-flex items-center gap-2 rounded-xl bg-immune-teal text-white px-6 py-3 min-h-[44px] text-sm font-bold hover:bg-teal-600 transition shadow-lg shadow-teal-900/30"
-                  >
-                    Yolculuk Paneline Git
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  <>
+                    <Link
+                      to={needsCharacterCreation ? '/karakter-olustur' : '/panel'}
+                      className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-immune-teal to-sky-600 text-white px-6 py-3.5 min-h-[48px] text-sm font-extrabold hover:brightness-110 transition shadow-lg shadow-teal-950/50"
+                    >
+                      <Gamepad2 className="w-4 h-4" />
+                      {needsCharacterCreation ? 'Karakterini Oluştur' : 'Yolculuk Paneline Git'}
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      to="/profil"
+                      className="inline-flex items-center gap-2 rounded-2xl border border-teal-400/40 bg-slate-900/80 text-teal-200 px-5 py-3.5 min-h-[48px] text-sm font-bold hover:bg-slate-800 transition"
+                    >
+                      <User className="w-4 h-4" />
+                      Profilim ({user?.detective_code})
+                    </Link>
+                  </>
                 ) : (
                   <>
                     <Link
                       to="/giris"
-                      className="inline-flex items-center gap-2 rounded-xl bg-shield-blue text-white px-6 py-3 min-h-[44px] text-sm font-bold hover:bg-blue-600 transition shadow-lg shadow-blue-900/40"
+                      className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-shield-blue to-immune-teal text-white px-6 py-3.5 min-h-[48px] text-sm font-extrabold hover:brightness-110 transition shadow-lg shadow-blue-950/60"
                     >
                       <LogIn className="w-4 h-4" />
-                      Anonim Dedektif Girişi / Kayıt
+                      Öğrenci Girişi
+                      <ArrowRight className="w-4 h-4" />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={handleJuryDemo}
-                      className="inline-flex items-center gap-2 rounded-xl bg-amber-400 text-slate-950 px-5 py-3 min-h-[44px] text-sm font-bold hover:bg-amber-300 transition shadow-lg"
+                    <Link
+                      to="/giris?mode=juri"
+                      className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 text-slate-950 px-5 py-3.5 min-h-[48px] text-sm font-extrabold hover:bg-amber-300 transition shadow-lg shadow-amber-950/30"
                     >
                       <Award className="w-4 h-4" />
-                      TÜBİTAK Jüri Demo Modu
-                    </button>
+                      Jüri Paneli
+                    </Link>
                   </>
                 )}
                 <Link
                   to="/egitim"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 text-slate-100 px-5 py-3 min-h-[44px] text-sm font-semibold hover:bg-slate-800 transition"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-600 bg-slate-900/70 text-slate-100 px-5 py-3.5 min-h-[48px] text-sm font-semibold hover:bg-slate-800 transition"
                 >
                   Eğitim Merkezi
                 </Link>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-4 max-w-xl text-xs">
-                <div className="rounded-xl bg-slate-800/70 border border-slate-700 p-3">
+              <div className="grid grid-cols-3 gap-3 pt-2 max-w-xl text-xs">
+                <div className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3">
                   <span className="font-mono text-teal-300 font-bold text-base block">%100 Anonim</span>
                   <span className="text-slate-400">Gerçek ad/e-posta yok</span>
                 </div>
-                <div className="rounded-xl bg-slate-800/70 border border-slate-700 p-3">
+                <div className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3">
                   <span className="font-mono text-sky-300 font-bold text-base block">6 Modül</span>
                   <span className="text-slate-400">Oyunlaştırılmış otopsi</span>
                 </div>
-                <div className="rounded-xl bg-slate-800/70 border border-slate-700 p-3">
-                  <span className="font-mono text-amber-300 font-bold text-base block">5 Rozet</span>
-                  <span className="text-slate-400">Dijital Ehliyet sertifikası</span>
+                <div className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3">
+                  <span className="font-mono text-amber-300 font-bold text-base block">5 Ekipman</span>
+                  <span className="text-slate-400">Karakter savunma gelişimi</span>
                 </div>
               </div>
             </div>
 
-            {/* 2. Mini Etkileşimli Algoritmik Göz Kamaşması Kartı */}
+            {/* 2. Mini Etkileşimli Algoritmik Göz Kamaşması Kartı (HUD Görev Konsolu) */}
             <div className="lg:col-span-5">
-              <div className="rounded-2xl bg-white text-slate-900 p-5 sm:p-6 shadow-2xl border border-slate-200">
+              <div className="rounded-3xl bg-white text-slate-900 p-5 sm:p-6 shadow-2xl border-2 border-teal-400/40">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-shield-blue">
                     <Eye className="w-4 h-4" />
@@ -501,16 +565,20 @@ export default function HomePage() {
                 Karakterinle Geliş: Savaşsız Savunma Koleksiyonu
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Üyeliğini oluşturduğunda başlangıç karakterini seçersin. Her modülü başarıyla tamamladıkça
-                karakter kartına tamamen algı koruması ve öz-denetim odaklı yeni bir dijital savunma eşyası eklenir.
+                Öğrenci kodunla ilk kez giriş yaptığında başlangıç karakterini seçersin. Her modülü başarıyla
+                tamamladıkça karakter kartına tamamen algı koruması ve öz-denetim odaklı yeni bir dijital savunma eşyası eklenir.
               </p>
             </div>
 
             <Link
-              to={isAuthenticated ? '/panel' : '/giris'}
+              to={isAuthenticated ? (needsCharacterCreation ? '/karakter-olustur' : '/profil') : '/giris'}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-immune-teal text-white px-5 py-3 min-h-[44px] text-xs sm:text-sm font-bold hover:bg-teal-600 transition shrink-0 shadow-lg shadow-teal-950/50"
             >
-              {isAuthenticated ? 'Karakter Kartımı Aç' : 'Karakterini Seç ve Başla'}
+              {isAuthenticated
+                ? needsCharacterCreation
+                  ? 'Karakterini Oluştur'
+                  : 'Karakter Kartımı Aç'
+                : 'Giriş Yap ve Karakterini Seç'}
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

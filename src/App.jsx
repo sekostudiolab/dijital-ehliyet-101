@@ -5,8 +5,11 @@ import DemoBanner from './components/layout/demo-banner';
 import Navbar from './components/layout/navbar';
 import Footer from './components/layout/footer';
 import ScrollToTop from './components/layout/scroll-to-top';
+import AuthGuard from './components/layout/auth-guard';
 import HomePage from './pages/home-page';
 import AuthPage from './pages/auth-page';
+import CharacterCreatePage from './pages/character-create-page';
+import ProfilePage from './pages/profile-page';
 import DashboardPage from './pages/dashboard-page';
 import EducationPage from './pages/education-page';
 import ProjectPage from './pages/project-page';
@@ -36,13 +39,29 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/giris" element={<AuthPage />} />
+              <Route
+                path="/karakter-olustur"
+                element={
+                  <AuthGuard requireCharacter={false}>
+                    <CharacterCreatePage />
+                  </AuthGuard>
+                }
+              />
+              <Route
+                path="/profil"
+                element={
+                  <AuthGuard>
+                    <ProfilePage />
+                  </AuthGuard>
+                }
+              />
               <Route path="/panel" element={<DashboardPage />} />
               <Route path="/egitim" element={<EducationPage />} />
               <Route path="/proje" element={<ProjectPage />} />
               <Route path="/veli-ogretmen" element={<ParentTeacherPage />} />
               <Route path="/etik" element={<EthicsPage />} />
 
-              {/* Faz 2 ve Faz 3 tüm modül ve alt sayfa rotaları (16 sayfa aktif) */}
+              {/* Faz 2 ve Faz 3 tüm modül ve alt sayfa rotaları */}
               <Route path="/modul-0" element={<Modul0Page />} />
               <Route path="/on-test" element={<OnTestPage />} />
               <Route path="/son-test" element={<SonTestPage />} />
@@ -53,7 +72,7 @@ export default function App() {
               <Route path="/modul-5" element={<Modul5Page />} />
               <Route path="/mezuniyet" element={<MezuniyetPage />} />
               <Route path="/rehber-ai" element={<RehberAiPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/adminpaneli" element={<AdminPage />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

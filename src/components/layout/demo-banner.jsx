@@ -20,7 +20,7 @@ export default function DemoBanner() {
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 shrink-0" />
               <span>
-                <strong>TÜBİTAK 2204-B Jüri Demo Modu Aktif:</strong> Tüm modüller, Göz Kamaşması Karnesi ve rozetler kilitsiz olarak incelenebilir.
+                <strong>TÜBİTAK 2204-B Jüri Paneli (Salt-Okunur Mod):</strong> Tüm modüller, Göz Kamaşması Karnesi ve rozetler kilitsiz olarak incelenebilir.
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -37,7 +37,7 @@ export default function DemoBanner() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100/90 text-slate-900 px-3 py-2 min-h-[44px] sm:min-h-0 sm:py-1.5 text-xs font-semibold hover:bg-white transition"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Demo Çıkışı
+                Jüri Çıkışı
               </button>
             </div>
           </div>

@@ -208,12 +208,6 @@ export const UPCOMING_ROUTES_META = {
     summary: 'Hazır cevap vermek yerine düşündürücü sorularla kanıt aramaya yönlendiren güvenli yapay zekâ dedektif asistanı.',
     moduleId: null,
   },
-  '/admin': {
-    title: 'Araştırmacı ve Öğretmen Analiz Paneli',
-    phase: 'Faz 3 Analiz & SPSS/CSV',
-    summary: 'Deney ve Kontrol gruplarının anonim ön test–son test gelişim grafikleri ve SPSS/Jamovi uyumlu 5 ayrı CSV dışa aktarma merkezi.',
-    moduleId: null,
-  },
 };
 
 export const VALUES_PILLARS = [

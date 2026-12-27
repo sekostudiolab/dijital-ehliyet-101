@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   BarChart3,
   Car,
   CheckCircle2,
@@ -8,6 +9,11 @@ import {
   FileSpreadsheet,
   KeyRound,
   Lock,
+  LogOut,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
   Upload,
   Users,
 } from 'lucide-react';
@@ -21,10 +27,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import AuthGuard from '../components/layout/auth-guard';
 import {
   exportAllLocalDataJson,
   fetchPortalSettingsFromCloud,
+  getAdminStudentRoster,
   getAllStudents,
   getAssessmentResults,
   getDrivingEthicsLogs,
@@ -33,8 +39,10 @@ import {
   getPhase7Assessments,
   getPortalSettings,
   importAllLocalDataJson,
+  updateAdminStudentManualName,
   updatePortalSettings,
 } from '../services/dataAdapter';
+import { readAdminSessionCredentials } from '../services/credentialAuth';
 import {
   exportDeprivationScratchCsv,
   exportDrivingEthicsCsv,
@@ -56,11 +64,122 @@ const LOCK_LABELS = [
   { key: 'son-test', label: 'Son Test Penceresi' },
 ];
 
-function AdminContent() {
-  const { role, refreshPortalSettings } = useAuth();
+function extractStudentNumber(code) {
+  const match = String(code || '').match(/(\d+)/);
+  return match ? Number(match[1]) : 9999;
+}
+
+function AdminLoginScreen({ onLogin, currentRole }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      await onLogin({ username: username.trim(), password });
+    } catch (err) {
+      setError(err.message || 'Yönetici kimlik bilgileri doğrulanamadı.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-10rem)] bg-gradient-to-b from-slate-950 via-lab-navy to-slate-900 px-4 py-14 flex items-center justify-center">
+      <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-7 sm:p-8 shadow-2xl space-y-6">
+        <div className="text-center space-y-2">
+          <div className="w-14 h-14 rounded-2xl bg-lab-navy text-teal-300 flex items-center justify-center mx-auto shadow-md">
+            <ShieldCheck className="w-7 h-7" />
+          </div>
+          <span className="inline-block rounded-full bg-slate-100 text-slate-700 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
+            Gizli Araştırmacı Terminali
+          </span>
+          <h1 className="font-display font-extrabold text-2xl text-slate-900">
+            Yönetici Paneli Girişi
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            45 standart öğrenci şifreleri, manuel isimlendirme, modül kilitleri ve SPSS dışa aktarımı için
+            yönetici kimlik bilgilerinizi girin.
+          </p>
+        </div>
+
+        {currentRole && currentRole !== 'guest' && currentRole !== 'admin' && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950">
+            Şu anda başka bir oturum aktif. Yönetici girişi yaptığınızda yönetici oturumuna geçiş yapılır.
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm text-rose-800 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="admin-username" className="block text-xs font-bold text-slate-800 mb-1.5">
+              Yönetici Kullanıcı Adı
+            </label>
+            <input
+              id="admin-username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Kullanıcı adı"
+              className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:border-shield-blue focus:ring-2 focus:ring-blue-100 outline-none"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="admin-password" className="block text-xs font-bold text-slate-800 mb-1.5">
+              Yönetici Şifresi
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:border-shield-blue focus:ring-2 focus:ring-blue-100 outline-none"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-lab-navy text-white py-3 text-sm font-bold hover:bg-shield-blue transition disabled:opacity-60"
+          >
+            <Lock className="w-4 h-4" />
+            {busy ? 'Doğrulanıyor...' : 'Yönetici Paneline Giriş Yap'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function AdminContent({ adminCreds, role, logout, refreshPortalSettings }) {
   const isJuryDemo = role === 'jury_demo';
 
   const [students, setStudents] = useState([]);
+  const [roster, setRoster] = useState([]);
+  const [draftNames, setDraftNames] = useState({});
+  const [rosterFilter, setRosterFilter] = useState('');
+  const [rosterStatusFilter, setRosterStatusFilter] = useState('all'); // all | named | unnamed | character_ready
+  const [rosterLoading, setRosterLoading] = useState(true);
+  const [savingCode, setSavingCode] = useState('');
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [savedCodeMap, setSavedCodeMap] = useState({});
+
   const [assessments, setAssessments] = useState([]);
   const [phase7Assessments, setPhase7Assessments] = useState([]);
   const [interactions, setInteractions] = useState([]);
@@ -69,35 +188,155 @@ function AdminContent() {
   const [settings, setSettings] = useState(() => getPortalSettings({ role }));
   const [includeDemoInCsv, setIncludeDemoInCsv] = useState(false);
   const [notice, setNotice] = useState('');
+  const [errorBanner, setErrorBanner] = useState('');
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     const queryOpts = { role };
-    const [st, asm, p7Asm, inter, drv, m5Res, cloudSettings] = await Promise.all([
-      getAllStudents(queryOpts),
-      getAssessmentResults(null, queryOpts),
-      getPhase7Assessments(null, queryOpts),
-      getModuleInteractions(null, queryOpts),
-      getDrivingEthicsLogs(null, queryOpts),
-      getModule5Results(null, queryOpts),
-      fetchPortalSettingsFromCloud(queryOpts),
-    ]);
-    setStudents(st);
-    setAssessments(asm);
-    setPhase7Assessments(p7Asm);
-    setInteractions(inter);
-    setDrivingLogs(drv);
-    setM5Results(m5Res);
-    setSettings(cloudSettings || getPortalSettings(queryOpts));
-  };
+    setRosterLoading(true);
+    setErrorBanner('');
+    try {
+      const [st, asm, p7Asm, inter, drv, m5Res, cloudSettings, rosterRows] = await Promise.all([
+        getAllStudents(queryOpts),
+        getAssessmentResults(null, queryOpts),
+        getPhase7Assessments(null, queryOpts),
+        getModuleInteractions(null, queryOpts),
+        getDrivingEthicsLogs(null, queryOpts),
+        getModule5Results(null, queryOpts),
+        fetchPortalSettingsFromCloud(queryOpts),
+        getAdminStudentRoster(adminCreds, queryOpts),
+      ]);
+
+      const sortedRoster = [...(Array.isArray(rosterRows) ? rosterRows : [])].sort(
+        (a, b) => extractStudentNumber(a.student_code) - extractStudentNumber(b.student_code)
+      );
+      const initialDrafts = {};
+      sortedRoster.forEach((row) => {
+        initialDrafts[row.student_code] = row.manual_name || '';
+      });
+
+      setStudents(st);
+      setAssessments(asm);
+      setPhase7Assessments(p7Asm);
+      setInteractions(inter);
+      setDrivingLogs(drv);
+      setM5Results(m5Res);
+      setSettings(cloudSettings || getPortalSettings(queryOpts));
+      setRoster(sortedRoster);
+      setDraftNames(initialDrafts);
+    } catch (err) {
+      setErrorBanner(err.message || 'Yönetici verileri yüklenirken bir hata oluştu.');
+    } finally {
+      setRosterLoading(false);
+    }
+  }, [adminCreds, role]);
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [loadAll]);
+
+  const rosterStats = useMemo(() => {
+    const total = roster.length;
+    const namedCount = roster.filter((r) => String(r.manual_name || '').trim().length > 0).length;
+    const characterReadyCount = roster.filter((r) => Boolean(r.character_created)).length;
+    return { total, namedCount, characterReadyCount };
+  }, [roster]);
+
+  const dirtyStudentCodes = useMemo(() => {
+    return roster
+      .filter((row) => (draftNames[row.student_code] ?? '') !== (row.manual_name || ''))
+      .map((row) => row.student_code);
+  }, [roster, draftNames]);
+
+  const filteredRoster = useMemo(() => {
+    const q = rosterFilter.trim().toLocaleLowerCase('tr-TR');
+    return roster.filter((row) => {
+      const hasName = String(row.manual_name || '').trim().length > 0;
+      if (rosterStatusFilter === 'named' && !hasName) return false;
+      if (rosterStatusFilter === 'unnamed' && hasName) return false;
+      if (rosterStatusFilter === 'character_ready' && !row.character_created) return false;
+
+      if (!q) return true;
+      const code = String(row.student_code || '').toLocaleLowerCase('tr-TR');
+      const mName = String(draftNames[row.student_code] ?? row.manual_name ?? '').toLocaleLowerCase('tr-TR');
+      const pin = String(row.access_pin || '');
+      return code.includes(q) || mName.includes(q) || pin.includes(q);
+    });
+  }, [roster, rosterFilter, rosterStatusFilter, draftNames]);
+
+  const handleSaveManualName = async (studentCode) => {
+    if (isJuryDemo) return;
+    setSavingCode(studentCode);
+    setErrorBanner('');
+    try {
+      const nextName = String(draftNames[studentCode] ?? '').trim();
+      const updated = await updateAdminStudentManualName(
+        {
+          username: adminCreds.username,
+          password: adminCreds.password,
+          studentCode,
+          manualName: nextName,
+        },
+        { role }
+      );
+      setRoster((prev) =>
+        prev.map((row) =>
+          row.student_code === studentCode
+            ? { ...row, ...(updated || {}), manual_name: updated?.manual_name ?? nextName }
+            : row
+        )
+      );
+      setDraftNames((prev) => ({
+        ...prev,
+        [studentCode]: updated?.manual_name ?? nextName,
+      }));
+      setSavedCodeMap((prev) => ({ ...prev, [studentCode]: true }));
+      setNotice(`${studentCode} için manuel isim kaydı güncellendi.`);
+    } catch (err) {
+      setErrorBanner(err.message || `${studentCode} manuel ismi kaydedilemedi.`);
+    } finally {
+      setSavingCode('');
+    }
+  };
+
+  const handleBulkSaveNames = async () => {
+    if (isJuryDemo || dirtyStudentCodes.length === 0) return;
+    setBulkSaving(true);
+    setErrorBanner('');
+    let savedCount = 0;
+    try {
+      for (const code of dirtyStudentCodes) {
+        const nextName = String(draftNames[code] ?? '').trim();
+        const updated = await updateAdminStudentManualName(
+          {
+            username: adminCreds.username,
+            password: adminCreds.password,
+            studentCode: code,
+            manualName: nextName,
+          },
+          { role }
+        );
+        setRoster((prev) =>
+          prev.map((row) =>
+            row.student_code === code
+              ? { ...row, ...(updated || {}), manual_name: updated?.manual_name ?? nextName }
+              : row
+          )
+        );
+        setDraftNames((prev) => ({ ...prev, [code]: updated?.manual_name ?? nextName }));
+        setSavedCodeMap((prev) => ({ ...prev, [code]: true }));
+        savedCount += 1;
+      }
+      setNotice(`${savedCount} öğrenci için manuel isim değişikliği kalıcı olarak kaydedildi.`);
+    } catch (err) {
+      setErrorBanner(err.message || 'Toplu kayıt sırasında hata oluştu.');
+    } finally {
+      setBulkSaving(false);
+    }
+  };
 
   const deneyStudents = useMemo(() => students.filter((s) => s.group_type === 'deney'), [students]);
   const kontrolStudents = useMemo(() => students.filter((s) => s.group_type === 'kontrol'), [students]);
 
-  // Modül 5: Dijital Direksiyon & Etik Karar Özet Metrikleri
   const drivingMetrics = useMemo(() => {
     if (drivingLogs.length === 0) {
       return {
@@ -144,7 +383,6 @@ function AdminContent() {
     });
   }, [drivingLogs]);
 
-  // Modül 2 & Modül 3 özet göstergeleri (40 öğrencilik deney verisi üzerinden)
   const module23Summary = useMemo(() => {
     const m2Logs = interactions.filter(
       (i) => i.module_id === 'modul-2' && (i.interaction_type === 'modul2_curtain_scenario' || String(i.item_id || '').startsWith('m2_s'))
@@ -216,7 +454,6 @@ function AdminContent() {
     };
   }, [interactions]);
 
-  // Faz 7: Ön Test vs. Son Test Bilimsel Karşılaştırma Özeti (Deney & Kontrol)
   const phase7Comparison = useMemo(() => {
     const calcGroup = (group) => {
       const pre = phase7Assessments.filter((a) => a.group_name === group && a.assessment_type === 'pre');
@@ -239,7 +476,6 @@ function AdminContent() {
     };
   }, [phase7Assessments]);
 
-  // Faz 7: Modül 5 Direksiyon Sınavı Özeti (10 Durak, 100 Puan, >=70 Geçti)
   const m5ExamSummary = useMemo(() => {
     if (m5Results.length === 0) {
       return { count: 0, passRatePct: 0, avgFinalScore: 0, avgImpulseTraps: 0, avgFreezeMs: 0 };
@@ -265,6 +501,7 @@ function AdminContent() {
       avgFreezeMs: avgFreeze,
     };
   }, [m5Results]);
+
   const groupChartData = useMemo(() => {
     const avgGroup = (groupType, testType) => {
       const codes = new Set(students.filter((s) => s.group_type === groupType).map((s) => s.detective_code));
@@ -357,28 +594,26 @@ function AdminContent() {
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
             <BarChart3 className="w-4 h-4" />
-            Araştırmacı & Danışman Veri Kontrol Paneli (V2)
+            Gizli Araştırmacı & Yönetici Kontrol Merkezi
           </span>
           <h1 className="mt-1 font-display font-extrabold text-2xl sm:text-3xl">
-            Bilimsel Analiz, Direksiyon Sınavı ve SPSS/CSV Merkezi
+            45 Öğrenci Yönetimi, Bilimsel Analiz ve SPSS/CSV Merkezi
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-300">
-            Hedef Örneklem: <strong>40 Öğrenci (20 Deney + 20 Kontrol; 8 nitel görüşme)</strong> • Tüm veriler anonim
-            Dedektif Kodu bazlıdır ve Excel/SPSS uyumlu 8 ayrı UTF-8 BOM dışa aktarımını destekler.
+            Kapalı Beta Aktif • Öğrenci şifreleri ve manuel isim eşleştirmeleri yalnızca bu gizli panelde görüntülenir;
+            bilimsel CSV çıktıları ve öğrenci ekranları anonim kalır.
           </p>
         </div>
-      </div>
 
-      {isJuryDemo && (
-        <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 px-5 py-3.5 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5">
-          <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <span>
-            <strong>Salt-Okunur Jüri Demo İzolasyonu Aktif:</strong> Bu görünüm yalnızca yalıtılmış örnek (seed)
-            verileri gösterir. Gerçek katılımcı kayıtları okunmaz; CSV/JSON dışa aktarma ve portal kilit ayarlarını
-            değiştirme işlemleri devre dışıdır.
-          </span>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => logout('manual')}
+          className="inline-flex items-center gap-2 rounded-xl bg-rose-500/20 border border-rose-300/40 text-rose-100 px-4 py-2.5 min-h-[44px] text-xs font-bold hover:bg-rose-500/30 transition"
+        >
+          <LogOut className="w-4 h-4" />
+          Yönetici Çıkışı
+        </button>
+      </div>
 
       {notice && (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-900 flex items-center gap-2">
@@ -387,25 +622,34 @@ function AdminContent() {
         </div>
       )}
 
+      {errorBanner && (
+        <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorBanner}</span>
+        </div>
+      )}
+
       {/* Özet İstatistik Kartları */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-white border border-slate-200 p-5 lab-card-shadow">
           <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-shield-blue" /> Deney Grubu
+            <Users className="w-4 h-4 text-shield-blue" /> Standart Öğrenciler
           </span>
           <span className="mt-2 font-mono text-3xl font-extrabold text-slate-900 block">
-            {deneyStudents.length} <span className="text-sm font-normal text-slate-400">/ 20 hedef</span>
+            {rosterStats.total} <span className="text-sm font-normal text-slate-400">/ 45 hesap</span>
           </span>
-          <span className="text-xs text-slate-500">Aktif anonim deney dedektifi</span>
+          <span className="text-xs text-slate-500">
+            İsimli: {rosterStats.namedCount} • Karakter: {rosterStats.characterReadyCount}
+          </span>
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-5 lab-card-shadow">
           <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-slate-600" /> Kontrol Grubu
+            <Users className="w-4 h-4 text-slate-600" /> Deney / Kontrol
           </span>
           <span className="mt-2 font-mono text-3xl font-extrabold text-slate-900 block">
-            {kontrolStudents.length} <span className="text-sm font-normal text-slate-400">/ 20 hedef</span>
+            {deneyStudents.length} / {kontrolStudents.length}
           </span>
-          <span className="text-xs text-slate-500">Bekleme listeli grup (40 öğrenci)</span>
+          <span className="text-xs text-slate-500">Veri setindeki aktif dedektif dağılımı</span>
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-5 lab-card-shadow">
           <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
@@ -424,6 +668,262 @@ function AdminContent() {
           <span className="text-xs text-slate-500">Tamamlanan sınav ve geçme oranı</span>
         </div>
       </div>
+
+      {/* 45 Standart Öğrenci (ogrenci1–ogrenci45) Şifre ve Manuel İsim Yönetimi */}
+      <section className="rounded-3xl bg-white border-2 border-shield-blue/25 p-6 sm:p-8 lab-card-shadow space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-shield-blue">
+              <KeyRound className="w-4 h-4" />
+              Kapalı Beta Öğrenci Listesi • ogrenci1–ogrenci45
+            </span>
+            <h2 className="mt-1 font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+              45 Standart Öğrenci Şifre ve Manuel İsim Yönetimi
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600">
+              Her öğrencinin benzersiz 4 haneli şifresini görüntüleyebilir ve karşısına yalnızca yönetici
+              ekranında görünecek manuel isim (ör. Ahmet, Mehmet) yazıp kalıcı olarak kaydedebilirsiniz.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={loadAll}
+              disabled={rosterLoading}
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${rosterLoading ? 'animate-spin' : ''}`} />
+              Listeyi Yenile
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkSaveNames}
+              disabled={bulkSaving || dirtyStudentCodes.length === 0}
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-immune-teal text-white px-4 py-2 text-xs font-bold hover:bg-teal-700 transition disabled:opacity-40"
+            >
+              <Save className="w-4 h-4" />
+              {bulkSaving
+                ? 'Kaydediliyor...'
+                : `Değişen İsimleri Kaydet (${dirtyStudentCodes.length})`}
+            </button>
+          </div>
+        </div>
+
+        {/* Arama ve Filtre Çubuğu */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="roster-search"
+              type="text"
+              value={rosterFilter}
+              onChange={(e) => setRosterFilter(e.target.value)}
+              placeholder="Kod (ogrenci12), PIN veya manuel isim ile ara..."
+              className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-shield-blue outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: `Tümü (${roster.length})` },
+              { id: 'named', label: `İsimli (${rosterStats.namedCount})` },
+              { id: 'unnamed', label: `İsimsiz (${roster.length - rosterStats.namedCount})` },
+              { id: 'character_ready', label: `Karakteri Hazır (${rosterStats.characterReadyCount})` },
+            ].map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setRosterStatusFilter(chip.id)}
+                className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  rosterStatusFilter === chip.id
+                    ? 'bg-lab-navy text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {rosterLoading ? (
+          <div className="py-10 text-center text-sm text-slate-500">
+            45 standart öğrenci listesi yükleniyor...
+          </div>
+        ) : filteredRoster.length === 0 ? (
+          <div className="py-8 text-center text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">
+            Arama kriterine uyan öğrenci kaydı bulunamadı.
+          </div>
+        ) : (
+          <>
+            {/* Mobil Kart Görünümü */}
+            <div className="md:hidden space-y-3">
+              {filteredRoster.map((row) => {
+                const draft = draftNames[row.student_code] ?? '';
+                const isDirty = draft !== (row.manual_name || '');
+                const completedCount = Array.isArray(row.completed_modules) ? row.completed_modules.length : 0;
+
+                return (
+                  <div
+                    key={row.student_code}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-extrabold text-shield-blue">
+                        {row.student_code}
+                      </span>
+                      <span className="font-mono text-xs font-bold bg-slate-900 text-amber-300 px-2.5 py-1 rounded-lg">
+                        PIN: {row.access_pin}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 ${
+                          row.character_created
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {row.character_created
+                          ? row.avatar_gender === 'erkek'
+                            ? 'Erkek Karakter'
+                            : 'Kız Karakter'
+                          : 'İlk Giriş Bekliyor'}
+                      </span>
+                      <span className="font-mono text-slate-700">{row.xp || 0} XP</span>
+                      <span className="text-slate-500">Modül: {completedCount}/6</span>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        aria-label={`${row.student_code} manuel isim`}
+                        maxLength={80}
+                        value={draft}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftNames((prev) => ({ ...prev, [row.student_code]: val }));
+                          setSavedCodeMap((prev) => ({ ...prev, [row.student_code]: false }));
+                        }}
+                        placeholder="Örn. Ahmet"
+                        className="flex-1 min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-shield-blue outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={savingCode === row.student_code}
+                        onClick={() => handleSaveManualName(row.student_code)}
+                        className={`min-h-[44px] inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                          isDirty
+                            ? 'bg-shield-blue text-white hover:bg-blue-800'
+                            : 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                        }`}
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {savingCode === row.student_code ? '...' : 'Kaydet'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Masaüstü Tablo Görünümü */}
+            <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b-2 border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                    <th className="py-3 px-4 font-bold">Öğrenci Kodu</th>
+                    <th className="py-3 px-4 font-bold">4 Haneli Şifre</th>
+                    <th className="py-3 px-4 font-bold">Karakter & Gelişim</th>
+                    <th className="py-3 px-4 font-bold">Manuel İsim (Yalnızca Admin)</th>
+                    <th className="py-3 px-4 font-bold text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {filteredRoster.map((row) => {
+                    const draft = draftNames[row.student_code] ?? '';
+                    const isDirty = draft !== (row.manual_name || '');
+                    const justSaved = Boolean(savedCodeMap[row.student_code]) && !isDirty;
+                    const completedCount = Array.isArray(row.completed_modules)
+                      ? row.completed_modules.length
+                      : 0;
+
+                    return (
+                      <tr key={row.student_code} className="hover:bg-slate-50/70">
+                        <td className="py-2.5 px-4 font-mono font-extrabold text-shield-blue whitespace-nowrap">
+                          {row.student_code}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <span className="inline-block font-mono font-bold text-xs bg-slate-900 text-amber-300 px-2.5 py-1 rounded-lg tracking-wider">
+                            {row.access_pin}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-xs">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 font-bold ${
+                                row.character_created
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {row.character_created
+                                ? row.avatar_gender === 'erkek'
+                                  ? 'Erkek'
+                                  : 'Kız'
+                                : 'Bekliyor'}
+                            </span>
+                            <span className="font-mono font-semibold text-slate-700">
+                              {row.xp || 0} XP
+                            </span>
+                            <span className="text-slate-500">({completedCount} modül)</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-4 min-w-[240px]">
+                          <input
+                            type="text"
+                            aria-label={`${row.student_code} manuel isim`}
+                            maxLength={80}
+                            value={draft}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraftNames((prev) => ({ ...prev, [row.student_code]: val }));
+                              setSavedCodeMap((prev) => ({ ...prev, [row.student_code]: false }));
+                            }}
+                            placeholder="Örn. Ahmet, Mehmet"
+                            className="w-full min-h-[38px] rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-shield-blue focus:ring-2 focus:ring-blue-100 outline-none"
+                          />
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            {justSaved && (
+                              <span className="text-xs font-bold text-emerald-700">Kaydedildi</span>
+                            )}
+                            <button
+                              type="button"
+                              disabled={savingCode === row.student_code}
+                              onClick={() => handleSaveManualName(row.student_code)}
+                              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+                                isDirty
+                                  ? 'bg-shield-blue text-white hover:bg-blue-800 shadow-sm'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                              {savingCode === row.student_code ? 'Kaydediliyor' : 'Kaydet'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
 
       {/* Grafik + Davet Kodu ve Modül Kilit Yönetimi */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -713,7 +1213,7 @@ function AdminContent() {
         </div>
       </section>
 
-      {/* YENİ V2 BÖLÜM: Modül 5: Dijital Direksiyon & Etik Karar Analizi */}
+      {/* Modül 5: Dijital Direksiyon & Etik Karar Analizi */}
       <section className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 lab-card-shadow space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -727,7 +1227,6 @@ function AdminContent() {
           <Car className="w-6 h-6 text-immune-teal" />
         </div>
 
-        {/* 4 Özet Metrik Kartı */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-4">
             <span className="text-xs font-bold text-shield-blue block">Ortalama Manipülasyon Yakalama</span>
@@ -764,7 +1263,6 @@ function AdminContent() {
           </div>
         </div>
 
-        {/* Modül 5 Recharts Karşılaştırma Grafiği */}
         {drivingChartData.length > 0 && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
             <h3 className="font-display font-bold text-sm text-slate-900 mb-3">
@@ -787,7 +1285,6 @@ function AdminContent() {
           </div>
         )}
 
-        {/* Öğrenci Bazlı Sade Sonuç Kartları (Mobil) & Tablo (Masaüstü) */}
         <div className="md:hidden space-y-3">
           {drivingLogs.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 py-6 px-4 text-center text-slate-500 text-xs">
@@ -889,7 +1386,7 @@ function AdminContent() {
         </div>
       </section>
 
-      {/* 5 Ayrı UTF-8 BOM CSV Dışa Aktarım + Yerel JSON Yedek */}
+      {/* 8 Ayrı UTF-8 BOM CSV Dışa Aktarım + Yerel JSON Yedek */}
       <section className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 lab-card-shadow space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1064,9 +1561,30 @@ function AdminContent() {
 }
 
 export default function AdminPage() {
+  const { loading, isAdmin, role, loginAdmin, logout, refreshPortalSettings } = useAuth();
+  const adminCreds = readAdminSessionCredentials();
+
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="text-center space-y-2">
+          <div className="w-10 h-10 rounded-full border-4 border-shield-blue border-t-transparent animate-spin mx-auto" />
+          <p className="text-sm text-slate-600 font-medium">Yönetici oturumu kontrol ediliyor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin || !adminCreds) {
+    return <AdminLoginScreen onLogin={loginAdmin} currentRole={role} />;
+  }
+
   return (
-    <AuthGuard allowedRoles={['admin', 'jury_demo']}>
-      <AdminContent />
-    </AuthGuard>
+    <AdminContent
+      adminCreds={adminCreds}
+      role={role}
+      logout={logout}
+      refreshPortalSettings={refreshPortalSettings}
+    />
   );
 }

@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.students (
   grade INTEGER NOT NULL CHECK (grade IN (6, 7, 8)),
   group_type TEXT NOT NULL CHECK (group_type IN ('deney', 'kontrol', 'admin', 'demo')),
   avatar_gender TEXT NOT NULL DEFAULT 'kiz' CHECK (avatar_gender IN ('kiz', 'erkek')),
+  character_created BOOLEAN NOT NULL DEFAULT FALSE,
   consent_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
   xp INTEGER NOT NULL DEFAULT 0,
   rank_title TEXT NOT NULL DEFAULT 'Ekran Yolcusu',
@@ -32,6 +33,9 @@ ALTER TABLE public.students
 ALTER TABLE public.students
   ADD COLUMN IF NOT EXISTS avatar_gender TEXT NOT NULL DEFAULT 'kiz'
   CHECK (avatar_gender IN ('kiz', 'erkek'));
+
+ALTER TABLE public.students
+  ADD COLUMN IF NOT EXISTS character_created BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 2. Ön Test, Son Test ve Göreceli Yoksunluk Likert Ölçeği Sonuçları
 CREATE TABLE IF NOT EXISTS public.assessment_results (
@@ -209,3 +213,210 @@ CREATE POLICY "Faz 7 ölçüm ekleme" ON public.phase7_assessments FOR INSERT WI
 
 CREATE POLICY "Modül 5 sonuç okuma" ON public.module5_results FOR SELECT USING (true);
 CREATE POLICY "Modül 5 sonuç yazma" ON public.module5_results FOR ALL USING (true) WITH CHECK (true);
+
+-- 11. Kapalı Beta: Admin-Özel 45 Standart Öğrenci Şifre & Manuel İsimlendirme Tablosu
+-- ÖNEMLİ: Doğrudan anon/authenticated okuma ve yazma erişimi kapalıdır; yalnızca doğrulanmış SECURITY DEFINER RPC üzerinden erişilir.
+CREATE TABLE IF NOT EXISTS public.admin_student_roster (
+  student_code TEXT PRIMARY KEY REFERENCES public.students(detective_code) ON DELETE CASCADE,
+  access_pin TEXT NOT NULL CHECK (access_pin ~ '^\d{4}$'),
+  manual_name TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.admin_student_roster ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.admin_student_roster FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_get_student_roster(p_username TEXT, p_password TEXT)
+RETURNS TABLE (
+  student_code TEXT,
+  access_pin TEXT,
+  manual_name TEXT,
+  role TEXT,
+  group_type TEXT,
+  grade INTEGER,
+  avatar_gender TEXT,
+  character_created BOOLEAN,
+  xp INTEGER,
+  completed_modules JSONB,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF encode(pg_catalog.sha256(pg_catalog.convert_to(lower(trim(coalesce(p_username, ''))), 'UTF8')), 'hex')
+       <> '9ba01c6011bc1e42a450370b2c90f36d2706dc18a4521a618cd1f5093562d588'
+     OR encode(pg_catalog.sha256(pg_catalog.convert_to(trim(coalesce(p_password, '')), 'UTF8')), 'hex')
+       <> '2fd9aead04a9514e477fb4599a341ce9efcfe09b24435dc2627cc5da46353edd'
+  THEN
+    RAISE EXCEPTION 'Unauthorized admin credentials';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    r.student_code,
+    r.access_pin,
+    r.manual_name,
+    s.role,
+    s.group_type,
+    s.grade,
+    s.avatar_gender,
+    s.character_created,
+    s.xp,
+    s.completed_modules,
+    GREATEST(r.updated_at, s.updated_at) AS updated_at
+  FROM public.admin_student_roster r
+  JOIN public.students s ON s.detective_code = r.student_code
+  ORDER BY
+    COALESCE(NULLIF(substring(r.student_code FROM '\d+'), ''), '999999')::INTEGER ASC,
+    r.student_code ASC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_update_student_manual_name(
+  p_username TEXT,
+  p_password TEXT,
+  p_student_code TEXT,
+  p_manual_name TEXT
+)
+RETURNS TABLE (
+  student_code TEXT,
+  access_pin TEXT,
+  manual_name TEXT,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_code TEXT := lower(trim(coalesce(p_student_code, '')));
+  v_name TEXT := left(trim(coalesce(p_manual_name, '')), 80);
+BEGIN
+  IF encode(pg_catalog.sha256(pg_catalog.convert_to(lower(trim(coalesce(p_username, ''))), 'UTF8')), 'hex')
+       <> '9ba01c6011bc1e42a450370b2c90f36d2706dc18a4521a618cd1f5093562d588'
+     OR encode(pg_catalog.sha256(pg_catalog.convert_to(trim(coalesce(p_password, '')), 'UTF8')), 'hex')
+       <> '2fd9aead04a9514e477fb4599a341ce9efcfe09b24435dc2627cc5da46353edd'
+  THEN
+    RAISE EXCEPTION 'Unauthorized admin credentials';
+  END IF;
+
+  IF v_code = '' THEN
+    RAISE EXCEPTION 'Student code is required';
+  END IF;
+
+  RETURN QUERY
+  UPDATE public.admin_student_roster AS r
+  SET manual_name = v_name,
+      updated_at = NOW()
+  WHERE r.student_code = v_code
+  RETURNING r.student_code, r.access_pin, r.manual_name, r.updated_at;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Student not found: %', v_code;
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_sync_standard_students(
+  p_username TEXT,
+  p_password TEXT,
+  p_items JSONB
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_item JSONB;
+  v_code TEXT;
+  v_pin TEXT;
+  v_pin_hash TEXT;
+  v_grade INTEGER;
+  v_gender TEXT;
+  v_count INTEGER := 0;
+BEGIN
+  IF encode(pg_catalog.sha256(pg_catalog.convert_to(lower(trim(coalesce(p_username, ''))), 'UTF8')), 'hex')
+       <> '9ba01c6011bc1e42a450370b2c90f36d2706dc18a4521a618cd1f5093562d588'
+     OR encode(pg_catalog.sha256(pg_catalog.convert_to(trim(coalesce(p_password, '')), 'UTF8')), 'hex')
+       <> '2fd9aead04a9514e477fb4599a341ce9efcfe09b24435dc2627cc5da46353edd'
+  THEN
+    RAISE EXCEPTION 'Unauthorized admin credentials';
+  END IF;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(coalesce(p_items, '[]'::jsonb))
+  LOOP
+    v_code := lower(trim(coalesce(v_item->>'detective_code', '')));
+    v_pin := trim(coalesce(v_item->>'access_pin', ''));
+    v_pin_hash := trim(coalesce(v_item->>'pin_hash', ''));
+    v_grade := CASE WHEN (v_item->>'grade') IN ('6', '7', '8') THEN (v_item->>'grade')::INTEGER ELSE 7 END;
+    v_gender := CASE WHEN (v_item->>'avatar_gender') = 'erkek' THEN 'erkek' ELSE 'kiz' END;
+
+    IF v_code !~ '^ogrenci([1-9]|[1-3][0-9]|4[0-5])$' OR v_pin !~ '^\d{4}$' OR v_pin_hash = '' THEN
+      CONTINUE;
+    END IF;
+
+    INSERT INTO public.students (
+      detective_code,
+      pin_hash,
+      role,
+      grade,
+      group_type,
+      avatar_gender,
+      character_created,
+      consent_confirmed,
+      xp,
+      rank_title,
+      badges,
+      completed_modules,
+      module5_unlocked,
+      glare_profile,
+      baseline_profile
+    ) VALUES (
+      v_code,
+      v_pin_hash,
+      'deney',
+      v_grade,
+      'deney',
+      v_gender,
+      COALESCE((v_item->>'character_created')::BOOLEAN, FALSE),
+      TRUE,
+      0,
+      'Ekran Yolcusu',
+      '[]'::jsonb,
+      '[]'::jsonb,
+      FALSE,
+      '{"gorselSuphe": 25, "baglamKontrolu": 25, "ucSaniyeFreni": 25, "kanitUretimi": 25}'::jsonb,
+      '{"gorselSuphe": 25, "baglamKontrolu": 25, "ucSaniyeFreni": 25, "kanitUretimi": 25}'::jsonb
+    )
+    ON CONFLICT (detective_code) DO NOTHING;
+
+    INSERT INTO public.admin_student_roster (
+      student_code,
+      access_pin,
+      manual_name
+    ) VALUES (
+      v_code,
+      v_pin,
+      ''
+    )
+    ON CONFLICT (student_code) DO NOTHING;
+
+    v_count := v_count + 1;
+  END LOOP;
+
+  RETURN v_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_get_student_roster(TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_get_student_roster(TEXT, TEXT) TO anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_update_student_manual_name(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_update_student_manual_name(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_sync_standard_students(TEXT, TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_sync_standard_students(TEXT, TEXT, JSONB) TO anon, authenticated;
