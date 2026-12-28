@@ -477,7 +477,7 @@ async function run() {
     await cdp.waitForText('hatalı');
 
     await cdp.setInputValue('#jury-username', 'tubitakjuri');
-    await cdp.setInputValue('#jury-password', 'dijitalkalkan');
+    await cdp.setInputValue('#jury-password', '2204-b');
     await cdp.clickButtonByText('Jüri Paneline Giriş Yap');
 
     await cdp.waitForText('Bilişsel Bağışıklık Yolculuk Panelin');

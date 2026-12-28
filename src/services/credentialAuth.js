@@ -6,7 +6,7 @@ const EXPECTED_ADMIN_USER_HASH = '625c74d0_72947912';
 const EXPECTED_ADMIN_PASS_HASH = '1ac97167_ca231d7f';
 
 const EXPECTED_JURY_USER_HASH = '2565846d_16b98575';
-const EXPECTED_JURY_PASS_HASH = '2a5d4042_7ab86eb0';
+const EXPECTED_JURY_PASS_HASH = '90b40cb2_e3a45cae';
 
 export function fnv1aHash(str) {
   const input = String(str || '');

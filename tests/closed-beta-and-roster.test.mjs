@@ -171,11 +171,12 @@ test('R2 & R4: admin and jury credential verifiers accept valid pairs and reject
   assert.equal(verifyAdminCredentials('dijitalehliyet', 'metehan2204').valid, true);
   assert.equal(verifyAdminCredentials(' DIJITALEHLIYET ', 'metehan2204').valid, true);
   assert.equal(verifyAdminCredentials('dijitalehliyet', 'wrong').valid, false);
-  assert.equal(verifyAdminCredentials('tubitakjuri', 'dijitalkalkan').valid, false);
+  assert.equal(verifyAdminCredentials('tubitakjuri', '2204-b').valid, false);
   assert.equal(verifyAdminCredentials('', '').valid, false);
 
-  assert.equal(verifyJuryCredentials('tubitakjuri', 'dijitalkalkan').valid, true);
-  assert.equal(verifyJuryCredentials(' TUBITAKJURI ', 'dijitalkalkan').valid, true);
+  assert.equal(verifyJuryCredentials('tubitakjuri', '2204-b').valid, true);
+  assert.equal(verifyJuryCredentials(' TUBITAKJURI ', '2204-b').valid, true);
+  assert.equal(verifyJuryCredentials('tubitakjuri', 'dijitalkalkan').valid, false);
   assert.equal(verifyJuryCredentials('tubitakjuri', 'wrong').valid, false);
   assert.equal(verifyJuryCredentials('dijitalehliyet', 'metehan2204').valid, false);
   assert.equal(verifyJuryCredentials('', '').valid, false);
