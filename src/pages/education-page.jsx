@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Web2EmbedCard from '../components/common/web2-embed-card';
+import SmartModuleImage from '../components/common/smart-module-image';
 import { APA_REFERENCES, EDUCATION_LESSONS, PRINTABLE_GUIDES } from '../data/educationData';
 import { GLOSSARY_CATEGORIES, GLOSSARY_ITEMS } from '../data/glossaryData';
 
@@ -129,9 +130,23 @@ export default function EducationPage() {
                 <p className="mt-2 text-sm text-slate-600">{lesson.summary}</p>
               </div>
 
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Hikâye ile Anlayalım</h3>
-                <p className="text-sm text-slate-800 leading-relaxed">{lesson.story}</p>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+                {lesson.imageUrl && (
+                  <div className="lg:col-span-5 aspect-[16/9] rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shadow-sm">
+                    <SmartModuleImage
+                      src={lesson.imageUrl}
+                      alt={lesson.title}
+                      title={lesson.title}
+                      badge={`Ders ${lesson.order}`}
+                      aspect="16/9"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className={lesson.imageUrl ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Hikâye ile Anlayalım</h3>
+                  <p className="text-sm text-slate-800 leading-relaxed">{lesson.story}</p>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

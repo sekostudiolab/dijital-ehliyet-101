@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, Lock, ShieldCheck, XCircle } from 'lucide-react';
+import SmartModuleImage from '../components/common/smart-module-image';
 
 const FAQ_ITEMS = [
   {
@@ -50,21 +51,35 @@ export default function EthicsPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <section className="rounded-3xl bg-lab-navy text-white p-6 sm:p-10 space-y-5">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
-            <Lock className="w-4 h-4" />
-            KVKK, Çocuk Gizliliği ve TÜBİTAK 2204-B Etik İlkeleri
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+              <Lock className="w-4 h-4" />
+              KVKK, Çocuk Gizliliği ve TÜBİTAK 2204-B Etik İlkeleri
+            </div>
+            <h1 className="mt-2 font-display font-extrabold text-2xl sm:text-4xl">
+              Etik İlkeler, Gizlilik ve Sıkça Sorulan Sorular
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
+              doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken; Dijital
+              Ehliyet 101 portalı, ilgili kanunun çıkmasına yol açan dijital tehlikelere karşı öğrencinin zihnini ve değer
+              sistemini içeriden güçlendiren önleyici bir eğitim kalkanı (2. Kalkan / Çifte Kalkan Modeli) olarak
+              geliştirilmiştir.
+            </p>
           </div>
-          <h1 className="mt-2 font-display font-extrabold text-2xl sm:text-4xl">
-            Etik İlkeler, Gizlilik ve Sıkça Sorulan Sorular
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-4xl leading-relaxed">
-            Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
-            doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken; Dijital
-            Ehliyet 101 portalı, ilgili kanunun çıkmasına yol açan dijital tehlikelere karşı öğrencinin zihnini ve değer
-            sistemini içeriden güçlendiren önleyici bir eğitim kalkanı (2. Kalkan / Çifte Kalkan Modeli) olarak
-            geliştirilmiştir.
-          </p>
+          <div className="lg:col-span-5">
+            <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-teal-400/30 bg-slate-950 shadow-xl">
+              <SmartModuleImage
+                src="/media/kaynaklar/etik-kvkk-anonimlik.jpg"
+                alt="KVKK, Çocuk Gizliliği ve %100 Anonim Veri Koruması"
+                title="%100 Anonim Veri Koruması"
+                badge="ETİK & KVKK"
+                aspect="16/9"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">

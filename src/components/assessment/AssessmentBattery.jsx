@@ -271,7 +271,18 @@ export default function AssessmentBattery({ mode = 'pre' }) {
   if (stage === 'intro') {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-10 lab-card-shadow space-y-6">
+        <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden lab-card-shadow">
+          <div className="aspect-[16/9] sm:aspect-[21/9] w-full bg-slate-900 border-b border-slate-200 overflow-hidden">
+            <SmartModuleImage
+              src="/media/modul0/modul0-kapak-banner.jpg"
+              alt={isPost ? 'Son Test: Bilişsel Kalkan ve Göreli Yoksunluk Ölçümü' : 'Modül 0: Başlangıç Ölçümü'}
+              title={isPost ? 'Son Test Ölçümü' : 'Modül 0: Başlangıç Ölçümü'}
+              badge={isPost ? 'SON TEST' : 'MODÜL 0'}
+              aspect="16/9"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="p-6 sm:p-10 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 text-shield-blue px-3.5 py-1 text-xs font-bold">
               <Compass className="w-4 h-4" />
@@ -333,6 +344,7 @@ export default function AssessmentBattery({ mode = 'pre' }) {
               <Play className="w-4 h-4" />
               {isPost ? 'Son Testi Başlat' : 'Ön Testi Başlat'}
             </button>
+          </div>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ export const EDUCATION_LESSONS = [
   {
     id: 'ders-1',
     order: 1,
+    imageUrl: '/media/kaynaklar/egitim-ders1-cifte-kalkan.jpg',
     title: 'Ders 1: 15 Yaş Uçurumu Nedir? "Çifte Kalkan" ve Dijital Ehliyet Neden Gerekli?',
     duration: '10 dk',
     summary:
@@ -40,6 +41,7 @@ export const EDUCATION_LESSONS = [
   {
     id: 'ders-2',
     order: 2,
+    imageUrl: '/media/kaynaklar/egitim-ders2-goz-kamasmasi.jpg',
     title: 'Ders 2: Algoritmik Göz Kamaşması — Parlak Pikseller Gözümüzü Nasıl Boyar?',
     duration: '12 dk',
     summary:
@@ -78,6 +80,7 @@ export const EDUCATION_LESSONS = [
   {
     id: 'ders-3',
     order: 3,
+    imageUrl: '/media/kaynaklar/egitim-ders3-uc-saniye-freni.jpg',
     title: 'Ders 3: Bilişsel Darbe ve Bilişsel Sıkışma — İlk 3 Saniyede Beynimizde Neler Olur?',
     duration: '12 dk',
     summary:
@@ -116,6 +119,7 @@ export const EDUCATION_LESSONS = [
   {
     id: 'ders-4',
     order: 4,
+    imageUrl: '/media/kaynaklar/egitim-ders4-degerler-kalkani.jpg',
     title: 'Ders 4: Değerlerimiz Bizim Kalkanımızdır',
     duration: '12 dk',
     summary:

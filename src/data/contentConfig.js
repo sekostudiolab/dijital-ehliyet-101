@@ -254,6 +254,7 @@ export const HOME_GLARE_CARD_SCENARIOS = [
     id: 'glare-scenario-1',
     badge: 'Vaka #1: Doğa Harikası mı, Sentetik Işık mı?',
     headline: 'Sosyal akışta 120 bin beğeni alan "Gece Parlayan Kristal Orman" fotoğrafı',
+    imageUrl: '/media/showcase/mini-otopsi-vaka-1.jpg',
     sceneTitle: 'Altın Işık Halesi ve Kusursuz Simetri',
     sceneDescription:
       'Görselde her yaprak altın bir ışıkla parlıyor, gölün yüzeyi ayna gibi pürüzsüz görünüyor ve gökyüzünde aynı anda üç farklı renkte aurora ışığı yer alıyor.',
@@ -280,6 +281,7 @@ export const HOME_GLARE_CARD_SCENARIOS = [
     id: 'glare-scenario-2',
     badge: 'Vaka #2: 3 Saniyede Panik Başlığı',
     headline: 'Kısa dikey video akışında kırmızı büyük harflerle: "YARINDAN İTİBAREN OKUL ÇANTALARI YASAKLANIYOR!"',
+    imageUrl: '/media/showcase/mini-otopsi-vaka-2.jpg',
     sceneTitle: 'Hızlı Ritim, Yanıp Sönen Yazı ve Çarpıcı İddia',
     sceneDescription:
       'İlk 2 saniyede siren benzeri bir ses efekti çalıyor, ekranda dev kırmızı harfler beliriyor ve anlatıcı nefes almadan "Hemen arkadaşına gönder!" diyor.',

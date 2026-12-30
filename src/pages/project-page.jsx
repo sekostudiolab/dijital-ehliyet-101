@@ -13,6 +13,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { getPromptLogbook } from '../services/dataAdapter';
+import SmartModuleImage from '../components/common/smart-module-image';
 
 const STUDENT_FILTERS = ['Tümü', '1. Araştırmacı Öğrenci', '2. Araştırmacı Öğrenci'];
 const CATEGORY_FILTERS = ['Tümü', 'Vibe Coding', 'Web 2.0', 'Bilimsel Tasarım'];
@@ -102,24 +103,40 @@ export default function ProjectPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       {/* Kuramsal Çerçeve Özeti */}
       <section className="rounded-3xl bg-lab-navy text-white p-6 sm:p-10 space-y-6">
-        <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
-          <FlaskConical className="w-4 h-4" />
-          TÜBİTAK 2204-B Bilimsel Proje Mimari Özeti (V2)
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+              <FlaskConical className="w-4 h-4" />
+              TÜBİTAK 2204-B Bilimsel Proje Mimari Özeti (V2)
+            </div>
+            <h1 className="font-display font-extrabold text-2xl sm:text-4xl">
+              Dijital Ehliyet 101: Çifte Kalkan Modeli ve Proje Ekibi Geliştirme Günlüğü
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
+              doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken;{' '}
+              <strong className="text-white">Dijital Ehliyet 101 portalı</strong>, ilgili kanunun çıkmasına yol açan
+              dijital tehlikelere karşı öğrencinin zihnini ve değer sistemini içeriden güçlendiren önleyici bir eğitim
+              kalkanı (<strong className="text-teal-300">2. Kalkan / Çifte Kalkan Modeli</strong>) olarak geliştirilmiştir.
+              Öğrenciler <strong className="text-amber-300">Algoritmik Göz Kamaşması</strong> ve{' '}
+              <strong className="text-rose-300">Bilişsel Darbe / Bilişsel Sıkışma</strong> mekanizmalarına bizzat otopsi
+              yaparak <strong className="text-teal-300">3 Değer Filtresi</strong> ve kalıcı{' '}
+              <strong className="text-teal-300">Bilişsel Bağışıklık</strong> kazanır.
+            </p>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-teal-400/30 bg-slate-950 shadow-xl">
+              <SmartModuleImage
+                src="/media/kaynaklar/proje-cifte-kalkan-mimari.jpg"
+                alt="Dijital Ehliyet 101: Çifte Kalkan Modeli Bilimsel Araştırma Mimarisi"
+                title="Çifte Kalkan Modeli Mimarisi"
+                badge="PROJE MİMARİSİ"
+                aspect="16/9"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
         </div>
-        <h1 className="font-display font-extrabold text-2xl sm:text-4xl">
-          Dijital Ehliyet 101: Çifte Kalkan Modeli ve Proje Ekibi Geliştirme Günlüğü
-        </h1>
-        <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-          Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
-          doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken;{' '}
-          <strong className="text-white">Dijital Ehliyet 101 portalı</strong>, ilgili kanunun çıkmasına yol açan
-          dijital tehlikelere karşı öğrencinin zihnini ve değer sistemini içeriden güçlendiren önleyici bir eğitim
-          kalkanı (<strong className="text-teal-300">2. Kalkan / Çifte Kalkan Modeli</strong>) olarak geliştirilmiştir.
-          Öğrenciler <strong className="text-amber-300">Algoritmik Göz Kamaşması</strong> ve{' '}
-          <strong className="text-rose-300">Bilişsel Darbe / Bilişsel Sıkışma</strong> mekanizmalarına bizzat otopsi
-          yaparak <strong className="text-teal-300">3 Değer Filtresi</strong> ve kalıcı{' '}
-          <strong className="text-teal-300">Bilişsel Bağışıklık</strong> kazanır.
-        </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
           <div className="rounded-2xl bg-white/5 border border-white/10 p-4">

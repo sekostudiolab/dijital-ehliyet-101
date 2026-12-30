@@ -351,7 +351,7 @@ function Module3Content() {
             </div>
 
             <div
-              className={`rounded-3xl border-4 p-8 sm:p-10 text-center transition-all duration-300 ${
+              className={`relative overflow-hidden rounded-3xl border-4 p-8 sm:p-10 text-center transition-all duration-300 ${
                 clipState === 'idle'
                   ? 'border-slate-300 bg-slate-900 text-white'
                   : isWarmupHookPhase
@@ -359,40 +359,69 @@ function Module3Content() {
                     : 'border-emerald-400 bg-emerald-50 text-emerald-950'
               }`}
             >
-              {clipState === 'idle' ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-slate-300 max-w-lg mx-auto">
-                    Başlata bastığında ilk 3,5 saniye yüksek alarm flaşı ve kinetik yazı açılır; ardından 6. saniyede
-                    sakin kalkan moduna geçer.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleStartWarmupClip}
-                    className="inline-flex items-center gap-2 rounded-xl bg-rose-600 text-white px-6 py-3 text-sm font-bold hover:bg-rose-700 transition shadow-lg"
-                  >
-                    <Play className="w-4 h-4" />
-                    Isınma Klibini Başlat
-                  </button>
-                </div>
-              ) : isWarmupHookPhase ? (
-                <div className="space-y-3">
-                  <span className="inline-block rounded-full bg-amber-300 text-slate-950 px-3 py-1 font-mono text-xs font-extrabold">
-                    0.0s – 3.5s • BİLİŞSEL DARBE ANI!
-                  </span>
-                  <h3 className="font-display font-extrabold text-2xl sm:text-4xl text-amber-300 animate-hook-bounce">
-                    {MODUL3_WARMUP.hookHeadline}
-                  </h3>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <span className="inline-block rounded-full bg-emerald-200 text-emerald-950 px-3 py-1 font-mono text-xs font-bold">
-                    3.5s – 6.0s • ZİHİN SAKİNLEŞTİ
-                  </span>
-                  <h3 className="font-display font-extrabold text-xl sm:text-2xl text-emerald-950">
-                    {MODUL3_WARMUP.calmHeadline}
-                  </h3>
+              {MODUL3_WARMUP.imageUrl && (
+                <div className="absolute inset-0 pointer-events-none select-none">
+                  <SmartModuleImage
+                    src={MODUL3_WARMUP.imageUrl}
+                    alt={MODUL3_WARMUP.title}
+                    title={MODUL3_WARMUP.title}
+                    aspect="16/9"
+                    className={`w-full h-full object-cover transition-opacity duration-300 ${
+                      clipState === 'idle'
+                        ? 'opacity-35'
+                        : isWarmupHookPhase
+                          ? 'opacity-25'
+                          : 'opacity-15'
+                    }`}
+                  />
+                  <div
+                    className={`absolute inset-0 ${
+                      clipState === 'idle'
+                        ? 'bg-slate-950/65'
+                        : isWarmupHookPhase
+                          ? 'bg-rose-950/65'
+                          : 'bg-emerald-50/85'
+                    }`}
+                  />
                 </div>
               )}
+
+              <div className="relative z-10">
+                {clipState === 'idle' ? (
+                  <div className="space-y-4">
+                    <p className="text-sm text-slate-200 max-w-lg mx-auto">
+                      Başlata bastığında ilk 3,5 saniye yüksek alarm flaşı ve kinetik yazı açılır; ardından 6. saniyede
+                      sakin kalkan moduna geçer.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleStartWarmupClip}
+                      className="inline-flex items-center gap-2 rounded-xl bg-rose-600 text-white px-6 py-3 text-sm font-bold hover:bg-rose-700 transition shadow-lg"
+                    >
+                      <Play className="w-4 h-4" />
+                      Isınma Klibini Başlat
+                    </button>
+                  </div>
+                ) : isWarmupHookPhase ? (
+                  <div className="space-y-3">
+                    <span className="inline-block rounded-full bg-amber-300 text-slate-950 px-3 py-1 font-mono text-xs font-extrabold">
+                      0.0s – 3.5s • BİLİŞSEL DARBE ANI!
+                    </span>
+                    <h3 className="font-display font-extrabold text-2xl sm:text-4xl text-amber-300 animate-hook-bounce">
+                      {MODUL3_WARMUP.hookHeadline}
+                    </h3>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <span className="inline-block rounded-full bg-emerald-200 text-emerald-950 px-3 py-1 font-mono text-xs font-bold">
+                      3.5s – 6.0s • ZİHİN SAKİNLEŞTİ
+                    </span>
+                    <h3 className="font-display font-extrabold text-xl sm:text-2xl text-emerald-950">
+                      {MODUL3_WARMUP.calmHeadline}
+                    </h3>
+                  </div>
+                )}
+              </div>
             </div>
 
             {clipState === 'done' && (

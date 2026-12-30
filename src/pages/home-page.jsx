@@ -390,15 +390,29 @@ export default function HomePage() {
                   </h2>
 
                   <div
-                    className={`mt-3 rounded-xl border border-slate-200 bg-gradient-to-br ${activeScenario.visualTheme} p-4`}
+                    className={`mt-3 rounded-xl border border-slate-200 bg-gradient-to-br ${activeScenario.visualTheme} overflow-hidden`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                      <Sparkles className="w-4 h-4 text-glare-amber" />
-                      {activeScenario.sceneTitle}
+                    {activeScenario.imageUrl && (
+                      <div className="aspect-[16/9] w-full bg-slate-900 border-b border-slate-200/80 overflow-hidden">
+                        <SmartModuleImage
+                          src={activeScenario.imageUrl}
+                          alt={activeScenario.sceneTitle}
+                          title={activeScenario.sceneTitle}
+                          badge={activeScenario.badge}
+                          aspect="16/9"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-3.5 sm:p-4">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                        <Sparkles className="w-4 h-4 text-glare-amber shrink-0" />
+                        {activeScenario.sceneTitle}
+                      </div>
+                      <p className="mt-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        {activeScenario.sceneDescription}
+                      </p>
                     </div>
-                    <p className="mt-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                      {activeScenario.sceneDescription}
-                    </p>
                   </div>
 
                   <div className="mt-4 space-y-2">

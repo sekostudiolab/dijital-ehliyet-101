@@ -1,5 +1,6 @@
 import React from 'react';
 import { BookMarked, CalendarClock, CheckCircle2, HeartHandshake, MessageCircleHeart, ShieldAlert } from 'lucide-react';
+import SmartModuleImage from '../components/common/smart-module-image';
 
 const WEEKLY_PLAN = [
   {
@@ -87,21 +88,37 @@ export default function ParentTeacherPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <section className="rounded-3xl bg-gradient-to-br from-lab-navy via-slate-900 to-teal-950 text-white p-6 sm:p-10">
-        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
-          <HeartHandshake className="w-4 h-4" />
-          Çifte Kalkan Modeli • Eğitim Ekosistemi Rehberi
-        </span>
-        <h1 className="mt-2 font-display font-extrabold text-2xl sm:text-4xl">
-          Öğretmen ve Veli Rehberi
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-          Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
-          doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken; Dijital
-          Ehliyet 101 portalı, ilgili kanunun çıkmasına yol açan dijital tehlikelere karşı öğrencinin zihnini ve değer
-          sistemini içeriden güçlendiren önleyici bir eğitim kalkanı (<strong>2. Kalkan / Çifte Kalkan Modeli</strong>)
-          olarak geliştirilmiştir. Bu sayfada ev içi iletişim rehberini ve 4 haftalık TYMM uyumlu ders planını
-          bulabilirsiniz.
-        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+              <HeartHandshake className="w-4 h-4" />
+              Çifte Kalkan Modeli • Eğitim Ekosistemi Rehberi
+            </span>
+            <h1 className="mt-2 font-display font-extrabold text-2xl sm:text-4xl">
+              Öğretmen ve Veli Rehberi
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Türkiye’de 15 yaş altı çocukların sosyal medya hesabı açması yasaklanmış ve girişler e-Devlet kimlik
+              doğrulamasına bağlanmıştır. Bu yasal düzenleme dışsal bir koruma kalkanı (1. Kalkan) sunarken; Dijital
+              Ehliyet 101 portalı, ilgili kanunun çıkmasına yol açan dijital tehlikelere karşı öğrencinin zihnini ve değer
+              sistemini içeriden güçlendiren önleyici bir eğitim kalkanı (<strong>2. Kalkan / Çifte Kalkan Modeli</strong>)
+              olarak geliştirilmiştir. Bu sayfada ev içi iletişim rehberini ve 4 haftalık TYMM uyumlu ders planını
+              bulabilirsiniz.
+            </p>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-teal-400/30 bg-slate-950 shadow-xl">
+              <SmartModuleImage
+                src="/media/kaynaklar/veli-ogretmen-rehber.jpg"
+                alt="Öğretmen ve Veli Rehberi — Birlikte Dijital Dedektiflik"
+                title="Birlikte Dijital Dedektiflik"
+                badge="VELİ & ÖĞRETMEN"
+                aspect="16/9"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Veli Kılavuzu */}

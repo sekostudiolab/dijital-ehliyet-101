@@ -405,11 +405,9 @@ export const MODUL5_STOPS = [
     title: 'Durak 9 — Fen Deneyi Çalışma Kılavuzu',
     aspect: '16/9',
     mediaType: 'image',
-    // Eksik medya varlığı (MED-01): /media/modul5/modul5-d9-guvenilir-kaynak.jpg diskte bulunmadığı için yerel SVG yedeği kullanılır.
-    plannedAssetPath: '/media/modul5/modul5-d9-guvenilir-kaynak.jpg',
-    media: '',
-    imageUrl: '',
-    fallbackImage: '',
+    media: '/media/modul5/modul5-d9-guvenilir-kaynak.jpg',
+    imageUrl: '/media/modul5/modul5-d9-guvenilir-kaynak.jpg',
+    fallbackImage: '/media/modul5/modul5-d9-guvenilir-kaynak.jpg',
     headline: 'Ulusal Bilim ve Eğitim Kurumu: 7. Sınıf Fen Deneyi Çalışma Kılavuzu',
     contextText:
       'Kaynak bilgisi: Resmî eğitim kurumu alan adı (.gov.tr), yayın tarihi 14.11.2026, yazar komisyonu ve deney kaynakçası açıkça belirtilmiş.',
@@ -448,11 +446,9 @@ export const MODUL5_STOPS = [
     title: 'Durak 10 — Okul Çevre Kulübü Etkinlik Duyurusu',
     aspect: '16/9',
     mediaType: 'image',
-    // Eksik medya varlığı (MED-01): /media/modul5/modul5-d10-emek-fidan.jpg diskte bulunmadığı için yerel SVG yedeği kullanılır.
-    plannedAssetPath: '/media/modul5/modul5-d10-emek-fidan.jpg',
-    media: '',
-    imageUrl: '',
-    fallbackImage: '',
+    media: '/media/modul5/modul5-d10-emek-fidan.jpg',
+    imageUrl: '/media/modul5/modul5-d10-emek-fidan.jpg',
+    fallbackImage: '/media/modul5/modul5-d10-emek-fidan.jpg',
     headline: 'Okul Çevre Kulübü Fidan Dikimi Etkinlik Duyurusu',
     contextText:
       'Kayıt bilgisi: İlçe ağaçlandırma takviminde yer alan 11 Kasım etkinliği, okul duyuru panosu, tarih kaydı ve yerel kurum haberiyle örtüşüyor.',

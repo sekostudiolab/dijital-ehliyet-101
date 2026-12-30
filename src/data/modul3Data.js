@@ -11,6 +11,7 @@ export const MODUL3_BANNER = {
 
 export const MODUL3_WARMUP = {
   title: 'Isınma: "3 Saniyede Kalp Atışı" (6 Saniyelik Canlı Simülasyon)',
+  imageUrl: '/media/modul3/modul3-isinma-kanca.jpg',
   durationSec: 6,
   hookPhaseEndSec: 3.5,
   hookHeadline: 'DUR! SAKIN GEÇME! 3 SANİYEDE HER ŞEY DEĞİŞECEK!',
